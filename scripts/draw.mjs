@@ -195,98 +195,6 @@ function star(x, y, c = cream) {
   box(x - 2, y, 5, 1, c)
   box(x, y - 2, 1, 5, c)
 }
-function skyline(w, base, night) {
-  const sky = night
-    ? ['#191936', '#22214c', '#302963', '#463879', '#604280', '#894b84', '#b35a83', '#dc737d', '#fa9973']
-    : ['#443678', '#5d448f', '#86549e', '#af609b', '#d66b93', '#eb7982', '#fa9077', '#ffa86c', '#ffd286']
-  for (let k = 0; k < 9; k++) {
-    const y = Math.floor((base * k) / 9)
-    box(0, y, w, base - y, sky[k])
-    for (let i = 0; i < 13; i++) box(rand(w), y - 1, rand(15) + 1, 1, sky[k])
-  }
-  for (let i = 0; i < 48; i++) {
-    motion(i % 2 ? 'spark' : 'light')
-    box(rand(w), rand(base * 0.38), 1, 1, i % 3 ? '#d69ccc' : cream)
-    end()
-  }
-  const sx = night ? Math.floor(w * 0.7) : 69,
-    sy = night ? 17 : Math.floor(base * 0.58)
-  if (night) {
-    for (let i = -9; i <= 9; i++) {
-      const outer = Math.round(Math.sqrt(81 - i * i))
-      const inner = Math.max(-outer, Math.round(Math.sqrt(Math.max(0, 64 - (i + 3) ** 2))) - 4)
-      if (outer >= inner) box(sx + inner, sy + i, outer - inner + 1, 1, cream)
-    }
-  } else {
-    disc(sx, sy, 22, '#ffb278')
-    disc(sx, sy, 19, '#ffe48b')
-    disc(sx, sy, 17, '#fff3b0')
-  }
-  motion('cloud')
-  for (let i = 0; i < 14; i++) {
-    const x = rand(w) - 22,
-      y = rand(Math.floor(base * 0.54)) + Math.floor(base * 0.18),
-      l = rand(24) + 12
-    const c = night ? '#854778' : y > base * 0.48 ? '#ffb477' : '#e37c9a'
-    group(x, y, 'opacity=".78"')
-    box(0, 0, l, 1, c)
-    box(5, -2, l - 12, 2, c)
-    box(8, -3, 6, 1, c)
-    box(l - 3, 2, 8, 1, c)
-    end()
-  }
-  end()
-  const layers = night ? ['#744275', '#463562', '#29244c'] : ['#c76a7d', '#8c5076', '#503664']
-  layers.forEach((c, layer) => {
-    for (let x = -2; x < w;) {
-      const bw = 5 + rand(12),
-        h = rand(14) + 4 + (layer === 0 ? 5 : 0),
-        y = base - h + layer * 3
-      box(x, y, bw, h, c)
-      box(x + 2, y - 2, Math.max(2, bw - 6), 2, c)
-      if (rand(3) === 1) box(x + 4, y - 6, 1, 5, c)
-      if (layer > 0)
-        for (let a = x + 2; a < x + bw - 1; a += 3)
-          for (let j = y + 2; j < base - 1; j += 4)
-            if (rand(3) === 0) box(a, j, 1 + rand(2), 2, rand(3) ? orange : gold)
-      x += bw + 1
-    }
-    if (layer === 0) {
-      const tx = night ? Math.floor(w * 0.8) : 127,
-        ty = base - (night ? 39 : 55)
-      group(tx, ty)
-      box(-2, 9, 5, 53, layers[1])
-      box(-1, 10, 1, 50, c)
-      box(0, -7, 1, 9, layers[1])
-      box(-3, 1, 7, 3, layers[1])
-      box(-5, 4, 11, 4, layers[1])
-      box(-4, 9, 9, 1, layers[1])
-      box(-4, 5, 8, 1, gold)
-      for (let j = 12; j < 39; j += 4) box(-2, j, 5, 1, c)
-      end()
-      group(night ? Math.floor(w * 0.25) : 25, base - 20)
-      disc(0, -2, 9, layers[1])
-      box(-10, -1, 21, 18, layers[1])
-      box(0, -14, 1, 6, layers[1])
-      for (let x of [-14, 13]) {
-        box(x, -16, 3, 30, layers[1])
-        box(x - 1, -12, 5, 2, layers[1])
-        box(x + 1, -21, 1, 7, layers[1])
-        box(x, -14, 2, 1, gold)
-      }
-      end()
-    }
-  })
-  box(0, base - 2, w, 3, dark)
-  box(0, base + 1, w, 40, night ? '#312f64' : '#a86084')
-  for (let i = 0; i < w; i++) {
-    const x = rand(w),
-      y = base + rand(28) + 1
-    if (i % 5 === 0) motion('light')
-    box(x, y, 1 + rand(9), 1, Math.abs(sx - x) < 12 ? gold : [mauve, blue, night ? '#ba6482' : pink][rand(3)])
-    if (i % 5 === 0) end()
-  }
-}
 function cat(x, y) {
   group(x, y)
   const p = { b: ink, o: orange, r: '#c05438', g: gold, w: cream }
@@ -474,30 +382,31 @@ function coder(x, y) {
   end()
 }
 function desk() {
-  // Window sill and blinds
+  // Dark window frame with a few hanging lights at the edges.
+  box(0, 0, 230, 3, ink)
   box(0, 101, 230, 4, deep)
-  box(0, 101, 230, 1, orange)
-  for (const x of [4, 206]) {
-    box(x, 0, 5, 101, dark)
-    box(x, 0, 1, 101, '#9f5772')
+  box(0, 101, 230, 1, '#76aece')
+  for (const x of [2, 225]) {
+    box(x, 0, 3, 101, ink)
+    box(x + 1, 0, 1, 101, blue)
   }
-  for (let i = 0; i < 3; i++) {
-    box(0, i * 5, 230, 3, deep)
-    box(0, i * 5 + 3, 230, 1, blue)
-  }
-  box(218, 0, 1, 29, ink)
-  box(217, 29, 3, 4, gold)
-  motion('cloud')
-  for (let [x, y] of [
-    [48, 29],
-    [57, 23],
-    [63, 31],
+  for (const [x, y] of [
+    [10, 19],
+    [22, 13],
+    [35, 7],
+    [193, 8],
+    [204, 13],
+    [216, 23],
   ]) {
-    box(x, y, 2, 1, dark)
-    box(x + 2, y + 1, 2, 1, dark)
-    box(x + 4, y, 2, 1, dark)
+    box(x, 0, 1, y, ink)
+    box(x - 1, y - 1, 3, 3, ink)
+    motion('light')
+    disc(x, y + 3, 6, '#ffae5124')
+    disc(x, y + 3, 4, '#ffae513d')
+    end()
+    disc(x, y + 3, 2, gold)
+    box(x - 1, y + 2, 2, 3, cream)
   }
-  end()
   box(0, 105, 230, 45, dark)
   for (let i = 0; i < 5; i++) box(0, 106 + i * 4, 230, 1, blue)
   // Monitor
@@ -562,34 +471,259 @@ function desk() {
   plant(193, 84, 2)
   coder(118, 44)
 }
-function identity(w, y) {
-  group(0, y)
-  for (let i = 0; i < 60; i++) {
-    const x = rand(w),
-      yy = rand(122)
-    box(x, yy, 1, 1, blue)
+// The ribbons are drawn in pixel columns. Each layer drifts at its own speed.
+function polarSky(width, horizon) {
+  css += `
+  @keyframes polarWave{0%,100%{transform:translate(-8px,0)}50%{transform:translate(7px,-3px)}}
+  @keyframes polarLight{0%,100%{opacity:.55}55%{opacity:1}}
+  @keyframes streak{0%,63%{transform:translate(0,0);opacity:0}64%{opacity:1}75%,100%{transform:translate(-62px,31px);opacity:0}}
+  .wave{animation:polarWave 12s steps(15) infinite}
+  .veil{animation:polarWave 16s steps(15) infinite -8s}
+  .rays{animation:polarLight 6s steps(9) infinite}
+  .meteor{animation:streak 8s linear infinite -4s;opacity:0}`
+  const skyColors = [
+    '#080d26',
+    '#0e1636',
+    '#121e48',
+    '#182858',
+    '#1a356b',
+    '#244579',
+    '#285a85',
+    '#366993',
+    '#4b76a4',
+    '#787fb9',
+    '#a58dcc',
+    '#edabd2',
+  ]
+  for (const [i, c] of skyColors.entries()) {
+    const top = Math.floor((horizon * i) / skyColors.length)
+    box(0, top, width, horizon - top, c)
+    for (let j = 0; j < 18; j++) box(rand(width), top - rand(2), rand(10) + 1, 1, c)
   }
-  group(15, 14)
-  box(0, 0, 14, 3, '#ec484b')
-  box(0, 3, 14, 3, cream)
-  box(0, 6, 14, 3, '#080917')
-  box(6, 3, 2, 3, gold)
-  label('EGYPT', 20, 1, cream)
-  label('/', 56, 1, mauve)
-  label('SINCE 2019', 69, 1, '#bfb7e7')
-  end()
-  for (const [str, yy] of [
-    ['Mustafa', 32],
-    ['El-Gaml', 61],
+  for (let n = 0; n < 2; n++) {
+    motion(n ? 'wave' : 'veil')
+    const bands = n
+      ? ['#52eebe12', '#44eddd23', '#34efda45', '#40ffd366', '#66ffc4b0', '#acfbcfdb']
+      : ['#755cff11', '#895eff33', '#9862ff4f', '#b774ff66', '#b887ffa0', '#d5afffc4']
+    const strokes = bands.map(() => ['', ''])
+    for (let x = -12; x < width + 14; x++) {
+      const a = x * (230 / width)
+      const fold = n
+        ? 30 + 12 * Math.sin(a / 36 + 0.4) + 6 * Math.sin(a / 16) - 4 * Math.cos(a / 10)
+        : 32 + 15 * Math.cos(a / 34 + 0.7) + 5 * Math.sin(a / 12)
+      const y = Math.round((fold * horizon) / 69)
+      const size = Math.round(15 + 7 * Math.cos(a / 9) + 9 * (1 + Math.sin(a / 21)) + rand(8))
+      const cuts = [
+        size,
+        Math.round(size * 0.68),
+        Math.round(size * 0.43),
+        Math.round(size * 0.23),
+        Math.round(size * 0.1),
+        1,
+        0,
+      ]
+      const phase = rand(5) === 0 ? 1 : 0
+      for (let j = 0; j < bands.length; j++) {
+        const low = y - cuts[j + 1],
+          high = Math.max(0, y - cuts[j])
+        if (low > high) strokes[j][phase] += 'M' + x + ' ' + high + 'h1V' + low + 'h-1Z'
+      }
+    }
+    for (let k = 0; k < 2; k++) {
+      if (k) motion('rays')
+      for (let j = 0; j < strokes.length; j++)
+        svg += '<path fill="' + bands[j] + '" d="' + strokes[j][k] + '"/>'
+      if (k) end()
+    }
+    end()
+  }
+  for (let i = 0; i < width * 0.59; i++) {
+    const x = rand(width),
+      y = rand(horizon - 9)
+    motion(i % 2 ? 'spark' : 'light')
+    box(x, y, 1, 1, i % 4 ? '#aae4fa' : cream)
+    end()
+  }
+  for (const [x, y] of [
+    [14, 34],
+    [49, 18],
+    [97, 12],
+    [134, 24],
+    [174, 13],
+    [206, 41],
   ]) {
-    label(str, 17, yy + 3, '#9c4f57', 3, false, 0.6)
+    motion('light')
+    star(x, y, '#c6fff9')
+    end()
+  }
+  group(163, 13)
+  motion('meteor')
+  for (let i = 0; i < 12; i++) box(i * 2, -i, 2, 1, '#dafffc', ' opacity="' + (1 - i / 12).toFixed(2) + '"')
+  star(0, 0)
+  end()
+  end()
+}
+function pine(x, y, h, shade, light) {
+  box(x - 1, y - h, 2, h, shade)
+  for (let j = 2; j < h - 2; j++) {
+    const spread = Math.floor(j * 0.24 * (0.7 + (0.3 * (j % 6)) / 5)) + rand(2)
+    box(x - spread, y - h + j, spread * 2 + 1, 1, shade)
+    if (j % 6 === 2 && spread > 0) box(x - spread, y - h + j, spread, 1, light)
+  }
+}
+function summit(x, y, size, lit, shade, ice) {
+  group(x, y)
+  let offset = 0
+  for (let j = 0; j < size; j++) {
+    if (j % 3 === 0) offset += rand(3) - 1
+    const edge = Math.floor(j * 1.23) + rand(3),
+      ridge = Math.floor(j * 0.29) + offset
+    box(-edge, j, edge * 2 + 2, 1, shade)
+    box(-edge, j, edge + ridge + 1, 1, lit)
+    if (j < size * 0.4) {
+      const cap = j < size * 0.17 ? edge : Math.max(0, edge - Math.floor((j - size * 0.17) * 3))
+      if (cap > 0) box(-cap, j, cap + ridge + 1, 1, ice)
+      if (j < size * 0.21) box(ridge, j, Math.max(1, edge - ridge), 1, '#8088c2')
+    }
+    if (j > 6 && j < size * 0.65) {
+      box(-edge + rand(3), j, 1 + rand(4), 1, ice)
+      box(ridge + Math.floor(j * 0.55), j, rand(3) + 1, 1, lit)
+    }
+  }
+  end()
+}
+function highlands(width, y) {
+  box(0, y, width, 52, '#18254a')
+  for (let x = -8; x < width + 20; x += 22 + rand(13)) {
+    const h = rand(13) + 16
+    summit(x, y - h, h, '#556b9f', '#43538b', '#afb6df')
+  }
+  for (const [x, h] of [
+    [16, 30],
+    [51, 24],
+    [78, 34],
+    [165, 25],
+    [207, 37],
+    [255, 29],
+    [317, 28],
+    [366, 34],
+  ]) {
+    if (x < width + 12) summit(x, y - h, h + 8, '#425790', '#273a6d', '#a5d9fa')
+  }
+  for (let i = 0; i < 2; i++) {
+    for (let x = -3; x < width + 4; x += 3 + rand(4)) {
+      const top = y + 6 + i * 8
+      pine(
+        x,
+        top,
+        8 + rand(10) + Math.round(4 * Math.cos(x / 18)),
+        i ? '#122341' : '#1d3461',
+        i ? '#274467' : '#365588',
+      )
+    }
+  }
+}
+function observatory(x, y) {
+  group(x, y)
+  // Snowy ledge, warm service building and the rotating telescope dome.
+  for (let i = 0; i < 35; i++) {
+    const span = 14 + Math.floor(i * 0.5) + rand(3)
+    box(-span, i, span * 2, 1, '#0a1833')
+    box(-span, i, 3 + rand(4), 1, i < 6 ? '#8196ce' : '#374878')
+  }
+  box(-16, -1, 33, 2, '#a1cffe')
+  box(-15, -7, 26, 7, ink)
+  box(-14, -6, 23, 5, '#344375')
+  box(-16, -8, 28, 2, '#8aa2df')
+  for (let i = 0; i < 5; i++) box(-13 + i * 4, -5, 2, 3, i === 3 ? orange : gold)
+  disc(0, -15, 10, ink)
+  disc(0, -15, 9, '#6979ad')
+  disc(-2, -16, 7, '#b5d6eb')
+  for (let i = 0; i < 8; i++) {
+    box(-4 + i, -24 + i, 4, 3, '#273357')
+    box(-4 + i, -24 + i, 1, 2, '#8ea2d9')
+  }
+  for (let i = 0; i < 10; i++) {
+    box(-6 - i, -21 - i, 5, 4, ink)
+    box(-6 - i, -21 - i, 3, 2, '#92a3ce')
+  }
+  box(-16, -31, 6, 4, ink)
+  for (let i = 0; i < 5; i++) {
+    box(-17 + i, -28 - i, 3, 3, ink)
+    box(-17 + i, -28 - i, 1, 2, mint)
+    box(-12 + i, -24 - i, 1, 2, '#8abaf5')
+  }
+  box(-11, -15, 22, 14, ink)
+  box(-10, -14, 20, 12, '#465b8a')
+  box(-10, -14, 13, 12, '#7c90ba')
+  box(-11, -15, 22, 2, '#b4daef')
+  box(-10, -11, 20, 5, ink)
+  for (let j = 0; j < 5; j++) box(-9 + j * 4, -10, 3, 3, j < 3 ? gold : orange)
+  box(13, -21, 1, 21, ink)
+  box(11, -18, 5, 1, ink)
+  motion('spark')
+  disc(13, -21, 2, '#ff719a66')
+  box(12, -22, 3, 2, pink)
+  end()
+  end()
+}
+function mountainWindow() {
+  polarSky(230, 67)
+  highlands(230, 80)
+  observatory(103, 66)
+  pine(6, 108, 62, '#08162f', '#20385a')
+  pine(22, 105, 43, '#0a1931', '#2a4264')
+  pine(214, 109, 49, '#0b1731', '#25486b')
+  pine(225, 106, 68, '#08162f', '#21365a')
+  // A few fireflies between the pines.
+  for (let i = 0; i < 26; i++) {
+    motion(i % 2 ? 'light' : 'spark')
+    const x = rand(230),
+      y = 79 + rand(21)
+    disc(x, y, 2, '#ffd66b22')
+    box(x, y, 1, 1, gold)
+    end()
+  }
+}
+
+function identity(w) {
+  for (let j = 0; j < 5; j++)
+    box(0, j * 25, w, 25, ['#090f27', '#0a122c', '#0e1533', '#101939', '#142143'][j])
+  for (let i = 0; i < 74; i++) {
+    const x = rand(w),
+      yy = rand(120)
+    motion(i % 3 ? 'light' : 'spark')
+    box(x, yy, 1, 1, i % 5 ? blue : mauve)
+    end()
+  }
+  group(Math.floor((w - 164) / 2), 0)
+  sprite(
+    15,
+    12,
+    `
+  ..m...m...m..
+  .m....m....m.
+  m....m......m
+  .m...m.....m.
+  ..m.m.....m..
+  ....m........`,
+    { m: mint },
+    1.25,
+  )
+  label('SINCE 2019', 40, 13, '#b1c9fc', 1.12)
+  for (const [str, yy] of [
+    ['Mustafa', 29],
+    ['El-Gaml', 56],
+  ]) {
+    label(str, 17, yy + 3, '#495ea0', 3, false, 0.6)
     label(str, 15, yy, cream, 3, false, 0.6)
   }
-  label('Software Engineer', 16, 96, mint, 1.5)
+  label('Senior Software', 16, 88, mint, 1.55, false, 0.1)
+  label('Engineer', 16, 104, mint, 1.55, false, 0.1)
+  end()
   star(w - 16, 14, gold)
   motion('spark')
   star(w - 9, 25, pink)
-  end()
   end()
 }
 function hero(small) {
@@ -597,26 +731,22 @@ function hero(small) {
   const w = small ? 230 : 400,
     h = small ? 270 : 150
   box(0, 0, w, h, deep)
-  if (small) {
-    group(19, 0, '')
-    identity(182, 0)
-    end()
-  } else {
-    identity(164, 0)
+  identity(small ? w : 164)
+  if (!small) {
     box(0, 124, 170, 26, ink)
     box(0, 124, 170, 2, blue)
     for (let i = 0; i < 4; i++) box(0, 129 + i * 6, 170, 2, deep)
     box(165, 0, 5, 124, ink)
     box(163, 0, 2, 124, blue)
   }
-  // Limit water reflections to the window.
+  // Keep the outdoor layers inside the window.
   svg +=
     '<svg x="' +
     (small ? 0 : 170) +
     '" y="' +
     (small ? 120 : 0) +
     '" width="230" height="150" overflow="hidden">'
-  skyline(230, 87, false)
+  mountainWindow()
   desk()
   svg += '</svg>'
   if (!small) {
@@ -631,7 +761,7 @@ function hero(small) {
     }
     plant(146, 106)
   }
-  save(small ? 'studio-mobile' : 'studio', w, h, 'Mustafa El-Gaml • Software Engineer • Egypt • Since 2019')
+  save(small ? 'studio-mobile' : 'studio', w, h, 'Mustafa El-Gaml • Senior Software Engineer • Since 2019')
 }
 hero(false)
 hero(true)
@@ -1048,79 +1178,19 @@ function cabinet(small) {
 cabinet(false)
 cabinet(true)
 
-function boat(x, y) {
-  group(x, y)
-  motion('float')
-  box(0, 0, 45, 2, ink)
-  box(2, 2, 39, 2, deep)
-  box(6, 4, 32, 2, ink)
-  box(3, 1, 38, 1, orange)
-  box(18, -28, 1, 28, deep)
-  for (let i = 0; i < 22; i++) {
-    box(16 - i * 0.5, i - 24, 1 + Math.floor(i / 2), 1, '#ffb692')
-    box(20, i - 28, 1 + i, 1, cream)
-    box(20 + i, i - 28, 2, 1, gold)
-  }
-  box(15, -29, 6, 1, ink)
-  box(15, -28, 4, 1, red)
-  end()
-  motion('spark')
-  for (let i = 0; i < 4; i++) box(11 + rand(10), 7 + i * 2, rand(12) + 3, 1, gold)
-  end()
-  end()
-}
-function palm(x, y, scale, flip = false) {
-  group(x, y)
-  svg += '<g transform="scale(' + (flip ? -scale : scale) + ' ' + scale + ')">'
-  for (let j = 0; j < 36; j++) {
-    const a = Math.floor((j * j) / 180)
-    box(a, j, 4, 1, ink)
-    if (j % 4 === 0) box(a, j, 3, 1, blue)
-  }
-  sprite(
-    -18,
-    -11,
-    `
-  .......bbbbb.......................
-  .........bbbbbb..........bbbbbb....
-  ...........bbbbbb......bbbbbbb.....
-  .............bbbbb...bbbbbb........
-  ..............bbbbb.bbbbb..........
-  .....bbbbbbb...bbbb.bbbb..bbbbbb...
-  ...bbbbbbbbbbb..bbbbbb..bbbbbbbbb..
-  ..bbbbbb..bbbbbbbbbbbbbbbb....bbbb.
-  .bbbb.......bbbbbbbbbbbb........bbb
-  .bb............bbbbbbb...........bb
-  b.......bbbbbbbbbbbbbbbbbbb.......b
-  ......bbbbbbbbbbbbbbbbbbbbbbb......
-  .....bbbbbbb..bbbbbbb....bbbbb.....
-  ....bbbb....bbbb..bbbb.....bbbb....
-  ...bbb.....bbbb....bbbb......bb....
-  ...bb.....bbbb......bbb.......bb...
-  ..bb......bbb........bbb.......b...
-  ..b......bbb.........bbb...........
-  .........bb...........bb...........
-  ........bb.............b...........
-  ........b..........................`,
-    { b: ink },
-  )
-  end()
-  end()
-}
 function evening(small) {
   start(76)
   const w = small ? 224 : 400
   box(0, 0, w, 100, deep)
-  skyline(w, 61, true)
-  star(41, 18)
-  star(w - 45, 16)
-  motion('spark')
-  star(57, 10)
-  star(w - 55, 25)
-  end()
-  boat(small ? 81 : 189, 74)
-  palm(w - 27, 30, 1.9, true)
-  palm(13, 22, 2.2)
+  polarSky(w, 55)
+  highlands(w, 70)
+  observatory(Math.round(w * 0.61), 68)
+  for (let x of [5, 15, w - 9, w - 23]) pine(x, 93, 41 + rand(21), '#09152f', '#2e4772')
+  for (let i = 0; i < 40; i++) {
+    motion(i % 2 ? 'spark' : 'light')
+    box(rand(w), 72 + rand(14), 1, 1, gold)
+    end()
+  }
   box(0, 86, w, 14, ink)
   shelf(0, 86, w)
   cat(32, 66)
@@ -1155,7 +1225,7 @@ function evening(small) {
   )
   end()
   end()
-  save(small ? 'evening-mobile' : 'evening', w, 100, 'A cat watches a felucca pass under the crescent moon.')
+  save(small ? 'evening-mobile' : 'evening', w, 100, 'A cat sends a heart beneath the northern lights.')
 }
 evening(false)
 evening(true)
@@ -1317,7 +1387,10 @@ function makeStrip(name, seconds, freezeAt, title, draw) {
 function room(width, height, small, night) {
   const table = height - 24
   box(0, 0, width, height, deep)
-  skyline(width, table - 27, night)
+  polarSky(width, table - 44)
+  highlands(width, table - 31)
+  if (night) box(0, 0, width, table, '#16165350')
+  for (let x of [8, width - 12]) pine(x, table - 14, 56, '#0b1731', '#284675')
   for (const x of [6, width - 11]) {
     box(x, 0, 5, table, ink)
     box(x + 1, 0, 1, table, mauve)

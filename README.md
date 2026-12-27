@@ -2,10 +2,10 @@
   <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/studio-mobile-still.svg">
   <source media="(max-width: 760px)" srcset="assets/studio-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/studio-still.svg">
-  <img src="assets/studio.svg" width="100%" alt="Mustafa El-Gaml, software engineer in Egypt. A pixel-art workspace overlooking the Nile at sunset.">
+  <img src="assets/studio.svg" width="100%" alt="Mustafa El-Gaml, Senior Software Engineer. Northern lights above a mountain observatory outside the studio window.">
 </picture>
 
-I'm **Mustafa El-Gaml**, a **Senior Software Engineer** based in Cairo, Egypt. I've been building software since 2019, mostly for the web. I work on application architecture, performance, and the tools my teammates use every day.
+I'm **Mustafa El-Gaml**, a **Senior Software Engineer**. I've been building software since 2019, mostly for the web. I work on application architecture, performance, and the tools my teammates use every day.
 
 ### How I break down a feature
 
@@ -62,7 +62,7 @@ The code and tests can share the same wrong assumption. I check both against the
   <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/evening-mobile-still.svg">
   <source media="(max-width: 760px)" srcset="assets/evening-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/evening-still.svg">
-  <img src="assets/evening.svg" width="100%" alt="A cat sends a pixel heart as a felucca sails past the city lights.">
+  <img src="assets/evening.svg" width="100%" alt="A cat sends a pixel heart beneath the northern lights.">
 </picture>
 
 Tell me about it on [LinkedIn](https://www.linkedin.com/in/mustafa-el-gaml/) or [send me an email](mailto:mustafa.sayed.mahmoud@gmail.com). You can also find me on [DEV](https://dev.to/mostafaelgamal) and [X](https://x.com/Mustafa_ElGaml0).
