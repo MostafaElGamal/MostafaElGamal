@@ -5,62 +5,56 @@
   <img src="assets/studio.svg" width="100%" alt="Mustafa El-Gaml, software engineer in Egypt. A pixel-art workspace overlooking the Nile at sunset.">
 </picture>
 
-I'm **Mustafa El-Gaml**, a senior front-end engineer based in Cairo, Egypt. I've been building e-commerce platforms and analytics dashboards since 2019.
+I'm **Mustafa El-Gaml**, a **Senior Software Engineer** based in Cairo, Egypt. I've been building software since 2019, mostly for the web. I work on application architecture, performance, and the tools my teammates use every day.
 
-### Building checkout at Zid
-
-I designed the front-end architecture for Zid's checkout, which serves thousands of merchants. I built it with React and TypeScript to support several payment flows.
+### How I break down a feature
 
 <picture>
-  <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/bundle-mobile-still.svg">
-  <source media="(max-width: 760px)" srcset="assets/bundle-mobile.svg">
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/bundle-still.svg">
-  <img src="assets/bundle.svg" width="100%" alt="I cut the storefront SDK bundle size by 60%. Ten parcels become four.">
+  <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/breakdown-mobile-still.svg">
+  <source media="(max-width: 760px)" srcset="assets/breakdown-mobile.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/breakdown-still.svg">
+  <img src="assets/breakdown.svg" width="100%" alt="I split a feature into three smaller tasks and check that each is ready to work on.">
 </picture>
 
-I cut the storefront SDK's bundle size by **60%** with code splitting and changes to the build process. I also led the move to server-side rendering with Remix. Teams across Zid adopted the same setup, cutting the time to start a new project by about **40%**.
+I start with what someone should be able to do when the feature ships. Then I split the work into changes we can review and test separately. For each one, I write down what should change and what needs to keep working.
 
-### “Can we add one more filter?”
+I also mentor junior engineers. Three engineers I mentored were shipping changes on their own within two months.
+
+### Where AI fits
 
 <picture>
-  <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/filters-mobile-still.svg">
-  <source media="(max-width: 760px)" srcset="assets/filters-mobile.svg">
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/filters-still.svg">
-  <img src="assets/filters.svg" width="100%" alt="A shopper switches from coral to mint. Vue updates the selected color and the shop displays matching shirts.">
+  <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/verify-mobile-still.svg">
+  <source media="(max-width: 760px)" srcset="assets/verify-mobile.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/verify-still.svg">
+  <img src="assets/verify.svg" width="100%" alt="AI drafts code and tests for the first task. I spot a missing case, ask for one more test, and run the checks myself.">
 </picture>
 
-A clothing shop needs size and color. A phone shop needs brand and price. Both need a sidebar that turns those choices into a query.
+I give AI one task at a time, explain the constraints, and ask for a first pass at the code and tests.
 
-I built [vue-dynamic-filters](https://github.com/MostafaElGamal/vue-dynamic-filters) so you can describe the filters in an array. The component renders the controls and sends the selected values back through `v-model`. The shop decides which products to show. Teams with their own design system can bring their own controls.
+The code and tests can share the same wrong assumption. I check both against the original request and send back anything we missed. Before I merge, I run the tests and try the change myself.
 
-[See the Vue example](https://github.com/MostafaElGamal/vue-dynamic-filters/blob/master/src/Demo/firstExample.vue)
-
-### Inside my toolbox
+### Languages, frameworks, and skills
 
 <picture>
   <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/cabinet-mobile-still.svg">
   <source media="(max-width: 760px)" srcset="assets/cabinet-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/cabinet-still.svg">
-  <img src="assets/cabinet.svg" width="100%" alt="TypeScript, React, Remix, Vue, Nuxt, Vite, PHP, Laravel, Python, FastAPI, GraphQL and Figma on a pixel-art shelf.">
+  <img src="assets/cabinet.svg" width="100%" alt="TypeScript, JavaScript, HTML5, CSS3, React, Remix, Vue, Nuxt, PHP, Laravel, Python, FastAPI, Redux, GraphQL, Vite, and Figma.">
 </picture>
 
-I work on **front-end architecture, web performance, and accessibility**. At Aidm, I built a React dashboard for tracking sentiment and trends across four social platforms. At AppRocks, I built storefronts that merchants could customize from a shared codebase.
-
-<details>
-<summary>Languages, frameworks, and engineering practices</summary>
-
-- **Languages** · TypeScript, JavaScript, PHP, Python, HTML, CSS
-- **Rendering and routing** · React, Remix, React Router, Vue, Nuxt, server-side rendering, static site generation
-- **State, data, and forms** · Redux Toolkit, React Query, React Hook Form, Pinia, Vuex, Yup, Zod
-- **Design systems** · Figma, Storybook, Tailwind CSS, Emotion, Sass, Material UI, BEM
-- **Backend and APIs** · Laravel, FastAPI, REST, GraphQL, Firebase, Jinja2, Twig
-- **Testing and tooling** · Jest, Vite, Webpack, Oxc, ESLint, Prettier, Lefthook, npm, pnpm
-- **Delivery and monitoring** · Git, CI/CD, Linux, Nginx, Sentry, Google Analytics, Google Tag Manager
-- **Team leadership** · Mentoring, Scrum facilitation, sprint planning, incident response
-
-</details>
-
-I've also explored [multi-tenancy in Laravel](https://github.com/MostafaElGamal/multi-tenancy) and made [Sharp Monokai](https://github.com/MostafaElGamal/sharp-monokai), a dark theme for VS Code.
+- **Languages** · TypeScript, JavaScript (ES6+), PHP, Python, HTML5, CSS3
+- **Frameworks and libraries** · React, Remix, React Router, Vue 3, Nuxt, Laravel, FastAPI
+- **Rendering and performance** · Server-side rendering (SSR), static site generation (SSG), code splitting, web performance, SEO
+- **State and data** · Redux, Redux Toolkit, React Query, Pinia, Vuex, data visualization
+- **Forms and validation** · React Hook Form, Yup, Zod
+- **Styling and design systems** · Tailwind CSS, Emotion, Sass/SCSS, BEM, Material UI, Storybook, Figma, accessibility (a11y)
+- **APIs and templates** · REST APIs, GraphQL, Firebase, Chrome Extensions API, Jinja2, Twig
+- **Build tools** · Vite, Webpack, Oxc, npm, pnpm
+- **Testing and code quality** · Jest, ESLint, Prettier, Lefthook, code review
+- **Delivery and operations** · Git, CI/CD, Linux, Nginx, Sentry, incident response
+- **Analytics** · Google Analytics (GA), Google Tag Manager (GTM)
+- **Architecture** · Multi-tenant SaaS, object-oriented programming (OOP), MVC, single responsibility principle (SRP), factory and service patterns
+- **Team practices** · Agile, Scrum facilitation, sprint planning, Jira, mentoring
 
 ### What are you building?
 

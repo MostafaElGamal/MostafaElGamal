@@ -54,7 +54,7 @@ function start(n = 8) {
   .spark{animation:pulse 1.8s steps(3) infinite reverse}
   .steam{animation:steam 3s steps(7) infinite}`
 }
-function save(name, w, h, title) {
+function save(name, w, h, title, frozen = '.mint,.blink{opacity:0}') {
   const data = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 3}" height="${h * 3}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" role="img">
 <title>${title}</title>
 <style>${css}
@@ -64,11 +64,12 @@ function save(name, w, h, title) {
 <g clip-path="url(#frame)">${svg}</g></svg>\n`
   writeFileSync(new URL('../assets/' + name + '.svg', import.meta.url), data)
   // Some browsers don't pass reduced motion preferences into SVG images.
-  const still = data.replace(/<style>[\s\S]*?<\/style>/, '<style>.mint,.blink{opacity:0}</style>')
+  const still = data.replace(/<style>[\s\S]*?<\/style>/, '<style>' + frozen + '</style>')
   writeFileSync(new URL('../assets/' + name + '-still.svg', import.meta.url), still)
 }
 // Seven-row pixel lettering. Each row is a five-bit mask.
 const font = {
+  5: [31, 16, 16, 30, 1, 1, 30],
   A: [14, 17, 17, 31, 17, 17, 17],
   B: [30, 17, 17, 30, 17, 17, 30],
   C: [15, 16, 16, 16, 16, 16, 15],
@@ -634,192 +635,12 @@ function hero(small) {
 }
 hero(false)
 hero(true)
-function awning(w) {
-  box(0, 0, w, 20, ink)
-  for (let i = 0; i < w; i += 16) {
-    const light = i % 32 === 0
-    box(i, 0, 16, 15, light ? cream : '#ee6252')
-    box(i + 2, 15, 12, 2, light ? '#edaa6b' : red)
-    box(i, 11, 16, 4, light ? '#edaa6b' : red)
-    box(i + 2, 3, 2, 6, light ? white : '#ff9771')
-    box(i, 0, 16, 2, light ? '#edaa6b' : red)
-  }
-}
 function shelf(x, y, w) {
   box(x, y, w, 9, ink)
   box(x, y, w, 2, '#ffbe71')
   box(x, y + 2, w, 4, '#a75649')
   for (let i = 0; i < w / 12; i++) box(x + rand(w - 8), y + 2 + rand(3), 8, 1, '#803a43')
 }
-function shirt(x, y, coral) {
-  sprite(
-    x,
-    y,
-    `
-  ...bbbb...bbbb
-  ..boooobbbhooob
-  .bhoooossssoooob
-  bhooosooooooosooob
-  bhoosoooooooosooob
-  bssbhoooooooosbssb
-  .bbbooooooooosbbb
-  ...boooowwooosb
-  ...booowwwwoosb
-  ...boooowwooosb
-  ...booooooooosb
-  ...booooooooosb
-  ...bssssssssssb
-  ...bbbbbbbbbbbb`,
-    {
-      b: ink,
-      o: coral ? '#f36254' : '#36c6ad',
-      s: coral ? red : teal,
-      h: coral ? '#ffb677' : mint,
-      w: cream,
-    },
-    2,
-  )
-}
-function shop(small) {
-  start()
-  const w = small ? 224 : 400,
-    h = small ? 170 : 112
-  css += `
-    @keyframes choose{0%,12%,82%,100%{transform:translateY(0)}25%,69%{transform:translateY(19px)}}
-    @keyframes coral{0%,25%,82%,100%{opacity:1}26%,81%{opacity:0}}
-    @keyframes mint{0%,25%,82%,100%{opacity:0}26%,81%{opacity:1}}
-    @keyframes swap{0%,25%,82%,100%{transform:translateY(0)}26%,81%{transform:translateY(-3px)}}
-    .cursor{animation:choose 8s steps(19) infinite}
-    .coral{animation:coral 8s steps(1) infinite}
-    .mint{opacity:0;animation:mint 8s steps(1) infinite}
-    .swap{animation:swap 8s steps(3) infinite}`
-  box(0, 0, w, h, deep)
-  for (let x = 0; x < w; x += 17) box(x, 0, 15, h, dark)
-  awning(w)
-  group(small ? 10 : 16, 25)
-  box(0, 0, 90, 68, ink)
-  box(2, 2, 86, 64, '#da8556')
-  box(4, 4, 82, 60, '#ffe6af')
-  label('Color', 10, 10, deep, 1.5)
-  for (const [i, name] of ['Coral', 'Mint'].entries()) {
-    group(10, 26 + 19 * i)
-    box(0, 0, 13, 13, ink)
-    box(2, 2, 9, 9, white)
-    motion(i ? 'mint' : 'coral')
-    box(2, 2, 9, 9, i ? '#38c7ab' : '#f36354')
-    sprite(
-      3,
-      4,
-      `
-    .....xx
-    ....xx
-    xx.xx
-    .xxx
-    ..x`,
-      { x: ink },
-    )
-    end()
-    label(name, 18, 2, deep, 1.25)
-    end()
-  }
-  motion('cursor')
-  sprite(
-    64,
-    27,
-    `
-  b
-  bwb
-  bwwb
-  bwwwb
-  bwwwwb
-  bwwwwwb
-  bwwwwwwb
-  bwwwwwwwb
-  bwwwwwbbbb
-  bwwbwwb
-  bwbbwwb
-  bb..bwwb
-  ....bwwb
-  .....bb`,
-    { b: ink, w: white },
-    1.25,
-  )
-  end()
-  end()
-  group(small ? 111 : 123, 25)
-  box(0, 0, 102, 68, ink)
-  box(2, 2, 98, 64, '#242044')
-  box(2, 2, 98, 12, blue)
-  for (let i = 0; i < 3; i++) box(7 + i * 7, 7, 3, 3, [pink, gold, mint][i])
-  label('v-model', 42, 4, cream, 1.25)
-  label('color', 10, 24, '#c5b2f9', 1.5)
-  box(54, 26, 2, 2, cream)
-  box(54, 31, 2, 2, cream)
-  for (const [i, name] of ['Coral', 'Mint'].entries()) {
-    motion(i ? 'mint' : 'coral')
-    label(name, 23, 43, i ? mint : pink, 1.5)
-    for (const x of [16, 25 + 9 * name.length]) box(x, 43, 3, 4, gold)
-    end()
-  }
-  end()
-  group(small ? 0 : 242, small ? 94 : 20)
-  const span = small ? 224 : 158
-  box(0, 0, span, 76, ink)
-  box(3, 2, span - 6, 72, '#49365e')
-  for (let i = 0; i < 9; i++) box(5 + (i * span) / 9, 2, 3, 70, blue)
-  box(0, 10, span, 3, ink)
-  box(0, 10, span, 1, '#c69786')
-  for (let i = 0; i < 3; i++) {
-    const x = Math.round((span * (i + 0.5)) / 3) - 18
-    group(x, 4)
-    sprite(
-      10,
-      0,
-      `
-    ...bbb
-    ..b...b
-    ......b
-    .....b
-    ....b
-    ....b
-    ...bbb
-    ..b...b
-    .b.....b
-    bbbbbbbbb`,
-      { b: gold },
-      2,
-    )
-    motion('swap')
-    motion('coral')
-    shirt(0, 16, true)
-    end()
-    motion('mint')
-    shirt(0, 16, false)
-    end()
-    if (i === 1) box(12, 30, 12, 7, cream)
-    if (i === 2) {
-      box(10, 30, 14, 2, cream)
-      box(10, 34, 14, 2, cream)
-    }
-    end()
-    end()
-  }
-  if (small) {
-    cat(3, 43)
-    plant(201, 43)
-  }
-  end()
-  shelf(0, h - 14, w)
-  box(0, h - 5, w, 5, deep)
-  save(
-    small ? 'filters-mobile' : 'filters',
-    w,
-    h,
-    'A Vue storefront switches the color filter between coral and mint.',
-  )
-}
-shop(false)
-shop(true)
 // Pixel emblems for the tool cabinet
 const emblems = [
   ['TypeScript', '#3983cb', 'TS'],
@@ -1015,6 +836,86 @@ r..r.rrrrr....r...
 ..................`,
   ],
 ]
+// Keep all six languages on the shelf alongside frameworks and tools.
+emblems.push(
+  ['JavaScript', '#f5d945', 'JS'],
+  [
+    'HTML5',
+    '#253151',
+    `
+..rrrrrrrrrrrrrr..
+..roooooooooooor..
+..rowwwwwwwwwwor..
+..rowwooooooooor..
+...rowwooooooor...
+...rowwwwwwwwor...
+...rooooooowwor...
+...rooooooowwor...
+...rowwoooowwor...
+...rowwwwwwwwor...
+....roowwwwoor....
+....rroooooorr....
+......rroorr......
+........rr........`,
+  ],
+  [
+    'CSS3',
+    '#202a47',
+    `
+..cccccccccccccc..
+..cbbbbbbbbbbbbc..
+..cbwwwwwwwwwwbc..
+..cbbbbbbbbbwwbc..
+...cbbbbbbbwwbc...
+...cbwwwwwwwwbc...
+...cbbbbbbbwwbc...
+...cbbbbbbbwwbc...
+...cbwwbbbbwwbc...
+...cbwwwwwwwwbc...
+....cbbwwwwbbc....
+....ccbbbbbbcc....
+......ccbbcc......
+........cc........`,
+  ],
+  [
+    'Redux',
+    '#7148ac',
+    `
+.......wwww.......
+.....www..ww......
+....ww.....ww.....
+....w.......w.....
+....ww..ww..w.....
+..ww.wwwwww.wwww..
+.ww..ww.wwww...ww.
+.w....ww..ww....w.
+.ww....wwww....ww.
+..ww...wwww...ww..
+...wwwww..wwwww...
+......ww..ww......
+.......wwww.......
+..................`,
+  ],
+)
+const order = [
+  'TypeScript',
+  'JavaScript',
+  'HTML5',
+  'CSS3',
+  'React',
+  'Remix',
+  'Vue',
+  'Nuxt',
+  'PHP',
+  'Laravel',
+  'Python',
+  'FastAPI',
+  'Redux',
+  'GraphQL',
+  'Vite',
+  'Figma',
+]
+emblems.sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
 function emblem([name, color, art], x, y, small) {
   group(x, y)
   if (small) svg += '<g transform="scale(.62)">'
@@ -1025,7 +926,8 @@ function emblem([name, color, art], x, y, small) {
   box(-23, 4, 46, 30, color)
   box(-20, 2, 40, 1, white, ' opacity=".4"')
   box(-20, 35, 40, 1, ink, ' opacity=".4"')
-  if (art === 'TS') label(art, 3, 13, white, 2.5, true, 0.25)
+  if (art === 'JS') label(art, 4, 13, ink, 2.5, true, 0.25)
+  else if (art === 'TS') label(art, 3, 13, white, 2.5, true, 0.25)
   else if (art === 'php') label(art, 0, 10, deep, 2, true, 0.3)
   else
     sprite(
@@ -1076,7 +978,7 @@ function cabinet(small) {
   start(302)
   const w = small ? 208 : 400,
     gap = small ? 99 : 78,
-    h = small ? 202 : 197
+    h = small ? 268 : 254
   box(0, 0, w, h, deep)
   for (let i = 0; i < h; i += 10) box(0, i, w, 8, dark)
   for (let i = 0; i < 250; i++) box(rand(w), rand(130), 2, 1, blue)
@@ -1109,6 +1011,7 @@ function cabinet(small) {
     box(337, 174, 45, 9, ink)
     box(337, 175, 47, 2, mauve)
     box(376, 178, 3, 2, orange)
+    plant(340, 203, 2)
     cat(338, 41)
     plant(370, 34, 1.4)
     for (let i = 0; i < 8; i++) {
@@ -1140,12 +1043,7 @@ function cabinet(small) {
   }
   box(0, 0, w, 3, '#ad5849')
   box(0, 0, w, 1, gold)
-  save(
-    small ? 'cabinet-mobile' : 'cabinet',
-    w,
-    h,
-    'TypeScript, React, Remix, Vue, Nuxt, Vite, PHP, Laravel, Python, FastAPI, GraphQL and Figma',
-  )
+  save(small ? 'cabinet-mobile' : 'cabinet', w, h, order.join(', '))
 }
 cabinet(false)
 cabinet(true)
@@ -1262,96 +1160,377 @@ function evening(small) {
 evening(false)
 evening(true)
 
-function parcel(x, y, after) {
+function panel(x, y, w, h, c, edge = ink) {
+  box(x + 2, y, w - 4, h, edge)
+  box(x, y + 2, w, h - 4, edge)
+  box(x + 2, y + 1, w - 4, h - 2, c)
+  box(x + 1, y + 2, w - 2, h - 4, c)
+}
+function at(x, y, draw, scale = '1') {
   group(x, y)
-  box(0, 0, 18, 17, ink)
-  box(1, 1, 16, 15, after ? sea : '#dc814b')
-  box(1, 1, 16, 3, after ? mint : '#ffbc6f')
-  box(1, 14, 16, 2, after ? teal : '#ad5040')
-  box(7, 1, 4, 7, cream)
-  box(3, 10, 5, 3, cream)
-  box(4, 11, 2, 1, mauve)
-  box(14, 4, 3, 10, ink + '20')
+  svg += '<g transform="scale(' + scale + ')">'
+  draw()
+  end()
   end()
 }
-function delivery(small) {
-  start(88)
-  const w = small ? 224 : 400,
-    h = small ? 142 : 92
-  box(0, 0, w, h, deep)
-  for (let j = 0; j < h; j += 8)
-    for (let i = j % 16 ? -11 : 0; i < w; i += 22) box(i, j, 21, 7, rand(5) ? dark : blue)
-  if (small) {
-    box(0, 0, w, 55, ink)
-    box(0, 0, w, 52, deep)
-    label('60%', 11, 13, '#8d504e', 4, false, 0.5)
-    label('60%', 10, 10, gold, 4, false, 0.5)
-    label('smaller', 105, 10, cream, 2)
-    label('SDK', 105, 29, mint, 2)
-    cat(183, 32)
-  } else {
-    box(0, 0, 160, 92, ink)
-    box(0, 0, 156, 92, deep)
-    label('60%', 79, 14, '#8d504e', 5, true, 0.5)
-    label('60%', 77, 11, gold, 5, true, 0.5)
-    label('smaller SDK', 77, 60, mint, 2, true)
-    star(14, 50, cream)
-    motion('spark')
-    star(142, 18, gold)
-    end()
+const fps = 12
+let frames, still, poster, counter
+function clamp(n) {
+  return Math.max(0, Math.min(1, n))
+}
+function move(t, a, b, x, y) {
+  return Math.round(x + (y - x) * clamp((t - a) / (b - a)))
+}
+function track(fn, draw) {
+  const name = 's' + counter++,
+    samples = []
+  let last
+  for (let f = 0; f < frames; f++) {
+    const v = fn(f / fps)
+    if (v === last) continue
+    samples.push(((f * 100) / frames).toFixed(4) + '%{' + v + '}')
+    last = v
   }
-  group(small ? 5 : 173, small ? 55 : 3)
-  for (const i of [0, 1]) {
-    group(0, 4 + i * 40)
-    label(i ? 'After' : 'Before', 7, 1, cream, 1.25)
-    for (let n = 0; n < 10; n++) {
-      if (i === 0 || n < 4) parcel(7 + 20 * n, 12, i)
-      else {
-        box(8 + 20 * n, 13, 16, 15, deep)
-        box(9 + 20 * n, 14, 14, 13, dark)
+  if (samples.length > 1)
+    css +=
+      '@keyframes ' +
+      name +
+      '{' +
+      samples.join('') +
+      '}.' +
+      name +
+      '{animation:' +
+      name +
+      ' ' +
+      frames / fps +
+      's step-end infinite}\n'
+  poster += '.' + name + '{' + fn(still) + '}\n'
+  motion(name)
+  draw()
+  end()
+}
+function shift(fn, draw) {
+  track((t) => {
+    const [x, y] = fn(t)
+    return 'transform:translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'
+  }, draw)
+}
+function show(fn, draw) {
+  track((t) => 'opacity:' + (fn(t) ? 1 : 0), draw)
+}
+function between(a, b, draw) {
+  show((t) => t >= a && t < b, draw)
+}
+function shadow(x, y, size = 28) {
+  box(x - size / 2, y - 2, size, 3, '#68323988')
+  box(x - size / 2 + 3, y + 1, size - 6, 1, '#73393b66')
+}
+function assistantSprite(x, y, accent, working) {
+  group(x, y)
+  shadow(0, 0, 29)
+  panel(-12, -6, 24, 6, blue)
+  for (let i = -8; i <= 8; i += 8) {
+    disc(i, -3, 2, ink)
+    box(i - 1, -4, 2, 2, sky)
+  }
+  panel(-10, -18, 20, 13, accent)
+  panel(-7, -16, 14, 10, spruce)
+  at(0, 0, () => label('AI', 0, -15, cream, 1, true), '-1 1')
+  panel(9, -16, 5, 10, ink)
+  box(10, -15, 3, 6, accent)
+  shift(
+    (t) => [0, working(t) ? Math.round(Math.cos(t * 16)) : 0],
+    () => {
+      box(-2, -22, 4, 4, ink)
+      box(-1, -41, 2, 9, ink)
+      disc(0, -41, 3, ink)
+      disc(0, -41, 2, coral)
+      show(
+        (t) => working(t) && t % 0.4 < 0.2,
+        () => disc(0, -41, 2, gold),
+      )
+      panel(-15, -33, 30, 10, accent)
+      panel(-13, -36, 26, 18, cream)
+      box(-10, -35, 19, 2, white)
+      panel(-12, -33, 22, 13, ink)
+      const blink = (t) => (t + 1) % 2.9 < 0.15
+      for (const dx of [-8, 0]) {
+        show(
+          (t) => !blink(t),
+          () => box(dx, -29, 3, 5, mint),
+        )
+        show(blink, () => box(dx, -26, 4, 1, mint))
       }
-    }
-    box(4, 29, 208, 7, ink)
-    box(4, 29, 208, 1, mauve)
-    for (let j = 0; j < 20; j++) {
-      box(10 + j * 10, 31, 4, 3, blue)
-      motion(j % 2 ? 'spark' : 'light')
-      box(11 + j * 10, 31, 2, 2, cream)
-      end()
-    }
-    end()
-  }
-  css += `
-  @keyframes truck{0%,12%,100%{transform:translateX(0)}57%,70%{transform:translateX(-74px)}}
-  .truck{animation:truck 12s steps(74) infinite}`
-  motion('truck')
-  sprite(
-    177,
-    39,
-    `
-  ......bbbbbbbbbbbb..
-  .....bwwwwwwwwwwwwb.
-  .bbbbbowwwwwwwwwwwb.
-  .bgggbowwwwwwwwwwwb.
-  bggggbowwwwwwwwwwwb.
-  bccggbowwwrrrwwwwwb.
-  bccggbowwwwwwwwwwwb.
-  bggggboooooooooooob.
-  byggggggggggggggggb.
-  bbbbdbbbbbbbbbdbbbb.
-  ...bdb.......bdb....
-  ....b.........b.....`,
-    { b: ink, d: mauve, g: orange, c: mint, w: cream, o: gold, y: white, r: red },
-    1.35,
+      box(10, -30, 2, 6, accent)
+    },
+  )
+  shift(
+    (t) => [working(t) ? -3 : 0, working(t) ? Math.round(2 * Math.cos(t * 23)) : 0],
+    () => {
+      box(-16, -15, 7, 4, ink)
+      panel(-15, -17, 6, 8, accent)
+      box(-20, -16, 6, 2, ink)
+      box(-20, -11, 6, 2, ink)
+      box(-21, -16, 2, 3, ink)
+      box(-21, -12, 2, 3, ink)
+    },
   )
   end()
-  end()
-  save(
-    small ? 'bundle-mobile' : 'bundle',
-    w,
-    h,
-    'Storefront SDK bundle size reduced by 60 percent. Ten parcels before, four after.',
+}
+
+function checkMark(x, y, color = mint) {
+  sprite(
+    x,
+    y,
+    `
+  .......gg
+  ......ggg
+  .....ggg
+  gg..ggg
+  gggggg
+  .gggg
+  ..gg`,
+    { g: color },
   )
 }
-delivery(false)
-delivery(true)
+
+const sky = '#78b1cf',
+  coral = '#ff7353',
+  spruce = '#204043'
+// Two views of the desk from the original opening scene.
+function makeStrip(name, seconds, freezeAt, title, draw) {
+  for (const small of [false, true]) {
+    start(26)
+    frames = seconds * fps
+    still = freezeAt
+    poster = ''
+    counter = 0
+    const width = small ? 230 : 400,
+      height = small ? 180 : 143
+    draw(width, height, small)
+    const frozen = poster + '.blink{opacity:0}'
+    css = frozen + css
+    save(name + (small ? '-mobile' : ''), width, height, title, frozen)
+  }
+}
+
+function room(width, height, small, night) {
+  const table = height - 24
+  box(0, 0, width, height, deep)
+  skyline(width, table - 27, night)
+  for (const x of [6, width - 11]) {
+    box(x, 0, 5, table, ink)
+    box(x + 1, 0, 1, table, mauve)
+  }
+  for (let y = 0; y < 12; y += 5) {
+    box(0, y, width, 3, deep)
+    box(0, y + 3, width, 1, blue)
+  }
+  box(0, table - 15, width, 15, dark)
+  box(0, table - 15, width, 2, ink)
+  box(0, table - 13, width, 1, mauve)
+  box(0, table, width, 24, deep)
+  shelf(0, table, width)
+  for (let i = 0; i < 3; i++) box(0, table + 10 + i * 5, width, 2, ink)
+  if (!small) {
+    plant(width - 43, table - 40, 2)
+    box(width - 117, table - 3, 57, 3, ink)
+    for (let j = 0; j < 15; j++) box(width - 115 + j * 3, table - 4, 2, 1, cream)
+    coder(width - 94, table - 81)
+  } else {
+    at(width - 50, table - 48, () => coder(0, 0), 0.6)
+  }
+  return table
+}
+function screen(x, y, width, height, title) {
+  group(x, y)
+  panel(width / 2 - 7, height - 2, 14, 11, blue)
+  panel(width / 2 - 26, height + 7, 52, 3, ink)
+  box(width / 2 - 23, height + 7, 46, 1, mauve)
+  panel(0, 0, width, height, blue)
+  box(3, 2, width - 6, 1, mauve)
+  box(4, 4, width - 8, height - 9, ink)
+  box(4, 4, width - 8, 15, dark)
+  for (let i = 0; i < 3; i++) disc(10 + 6 * i, 11, 2, [pink, gold, mint][i])
+  label(title, width / 2, 8, cream, 1, true)
+  motion('spark')
+  box(width - 12, height - 3, 6, 1, mint)
+  end()
+  end()
+}
+function task(name, x, y, c) {
+  group(x, y)
+  panel(-25, 0, 50, 25, c)
+  box(-22, 2, 44, 1, cream)
+  label(name, 0, 6, ink, 1.05, true, 0.18)
+  box(-17, 17, 34, 1, ink, ' opacity=".5"')
+  box(-17, 20, 23, 1, ink, ' opacity=".5"')
+  end()
+}
+function pointer() {
+  sprite(
+    0,
+    0,
+    `
+  k
+  kwk
+  kwwk
+  kwwwk
+  kwwwwk
+  kwwwwwk
+  kwwwwwwk
+  kwwwkkkkk
+  kwkwk
+  kk.kwk
+  k..kwk
+  ....k`,
+    { k: ink, w: white },
+    1.2,
+  )
+}
+function planning(width, height, small) {
+  const table = room(width, height, small, false)
+  const W = small ? 210 : 212,
+    cx = small ? 115 : 175,
+    y = small ? 6 : 7
+  screen(cx - W / 2, y, W, 101, 'My plan')
+  group(cx, y)
+  panel(-42, 25, 84, 19, teal)
+  label('New feature', 0, 31, white, 1.12, true)
+  const steps = [
+    [-62, 'Task 1', gold],
+    [0, 'Task 2', pink],
+    [62, 'Task 3', mint],
+  ]
+  between(1.15, 8.85, () => {
+    box(-1, 44, 2, 10, mauve)
+    box(-63, 51, 126, 2, mauve)
+  })
+  for (const [i, [x, name, c]] of steps.entries()) {
+    const a = 1.35 + 0.87 * i
+    between(a, 8.85, () => {
+      box(x - 1, 52, 2, 10, c)
+      shift(
+        (t) => [x, move(t, a, a + 0.3, 51, 61)],
+        () => task(name, 0, 0, c),
+      )
+    })
+    between(4.65 + i * 0.95, 8.85, () => {
+      disc(x + 22, 57, 8, ink)
+      disc(x + 22, 57, 7, c)
+      checkMark(x + 18, 54, ink)
+    })
+  }
+  // The pointer opens the feature, then marks each task ready to pick up.
+  shift(
+    (t) => [
+      move(t, 0, 1, 74, 21) +
+        move(t, 3.7, 4.55, 0, -62) +
+        move(t, 5, 5.45, 0, 62) +
+        move(t, 6, 6.4, 0, 62) +
+        move(t, 7, 8, 0, 6),
+      move(t, 0, 1, 82, 37) + move(t, 3.7, 4.55, 0, 28) + move(t, 7, 8, 0, 15),
+    ],
+    pointer,
+  )
+  end()
+  if (!small) {
+    lamp(28, 0)
+    for (let i = 0; i < 3; i++) {
+      const x = 10 + i * 3,
+        top = table - 6 * (i + 1)
+      panel(x, top, 42, 6, [red, sea, mauve][i])
+      box(x + 2, top + 2, 36, 2, cream)
+    }
+    cat(24, table - 38)
+  } else {
+    cat(10, table - 20)
+    plant(143, table - 30, 1.5)
+  }
+}
+makeStrip(
+  'breakdown',
+  9,
+  7.4,
+  'I split a new feature into three smaller tasks and check that each is ready.',
+  planning,
+)
+function codeRow(x, y, len, c) {
+  box(x, y, len, 2, c)
+  box(x + len + 3, y, 12, 2, cream)
+}
+function review(width, height, small) {
+  const table = room(width, height, small, true)
+  const W = small ? 204 : 192,
+    cx = small ? 115 : 182,
+    y = small ? 5 : 8
+  screen(cx - W / 2, y, W, small ? 94 : 98, 'Task 1')
+  group(cx, y)
+  for (const [a, b, title, c] of [
+    [0, 3.5, 'AI draft', mint],
+    [3.5, 7, 'My review', cream],
+    [7, 10, 'AI revision', gold],
+    [10, 14, 'I verify', mint],
+  ]) {
+    between(a, b, () => label(title, 0, 25, c, 1.33, true, 0.1))
+  }
+  box(-79, 40, 158, 1, blue)
+  label('Code', -52, 46, cream, 1, true)
+  label('Tests', 26, 46, cream, 1, true)
+  box(0, 45, 1, 37, blue)
+  for (let i = 0; i < 6; i++) {
+    between(0.28 + i * 0.24, 14, () =>
+      codeRow(
+        -69 + [0, 6, 12, 6, 6, 0][i],
+        58 + 4 * i,
+        [18, 25, 12, 17, 26, 14][i],
+        [pink, gold, mint][i % 3],
+      ),
+    )
+  }
+  for (let i = 0; i < 3; i++) {
+    between([1.85, 2.5, 8.6][i], 14, () => {
+      checkMark(13, 57 + 9 * i, mint)
+      box(26, 60 + 9 * i, [36, 28, 41][i], 2, cream)
+    })
+  }
+  between(4.5, 8.6, () => {
+    label('!', 17, 75, pink, 1, true, 1)
+    label('Missing', 26, 75, pink)
+  })
+  between(3.5, 7, () => shift((t) => [move(t, 3.6, 4.7, -34, 67), move(t, 3.6, 4.7, 61, 78)], pointer))
+  between(10, 12.4, () => {
+    panel(-80, 45, 160, 40, dark)
+    label('Running tests', 0, 53, cream, 1.12, true)
+    box(-65, 68, 130, 6, ink)
+    for (let i = 0; i < 16; i++) between(10 + i * 0.13, 12.4, () => box(-63 + 8 * i, 69, 6, 4, mint))
+  })
+  between(12.4, 14, () => {
+    panel(-80, 45, 160, 40, teal)
+    at(-13, 48, () => checkMark(0, 0, mint), 2.5)
+    label('All checks pass', 0, 71, white, 1.12, true)
+  })
+  end()
+  const working = (t) => t < 3.5 || (t > 7 && t < 10)
+  const botX = small ? 33 : 45
+  shift(
+    (t) => [
+      botX + move(t, 0.3, 1, -7, 0) + move(t, 3, 4, 0, -6) + move(t, 7, 7.6, 0, 6) + move(t, 12, 13, 0, -7),
+      table,
+    ],
+    () => {
+      at(0, 0, () => assistantSprite(0, 0, orange, working), small ? '-1 1' : '-1.5 1.5')
+    },
+  )
+  if (!small) {
+    lamp(25, 0)
+    cat(277, table - 20)
+  } else cat(139, table - 20)
+}
+makeStrip(
+  'verify',
+  14,
+  5.5,
+  'AI drafts the code and tests. I spot a missing case, ask for another test, then run the checks myself.',
+  review,
+)
