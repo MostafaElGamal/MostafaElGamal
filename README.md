@@ -2,7 +2,7 @@
   <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/studio-mobile-still.svg">
   <source media="(max-width: 760px)" srcset="assets/studio-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/studio-still.svg">
-  <img src="assets/studio.svg" width="100%" alt="Mustafa El-Gaml, Senior Software Engineer. Northern lights above a mountain observatory outside the studio window.">
+  <img src="assets/studio.svg" width="100%" alt="Pixel game title screen for Mustafa El-Gaml, Senior Software Engineer. Mustafa and his cat chase coins toward a mountain observatory under the aurora.">
 </picture>
 
 I'm **Mustafa El-Gaml**, a **Senior Software Engineer**. I've been building software since 2019, mostly for the web. I work on application architecture, performance, and the tools my teammates use every day.
@@ -13,7 +13,7 @@ I'm **Mustafa El-Gaml**, a **Senior Software Engineer**. I've been building soft
   <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/breakdown-mobile-still.svg">
   <source media="(max-width: 760px)" srcset="assets/breakdown-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/breakdown-still.svg">
-  <img src="assets/breakdown.svg" width="100%" alt="I split a feature into three smaller tasks and check that each is ready to work on.">
+  <img src="assets/breakdown.svg" width="100%" alt="Level 1. Mustafa splits a new feature block into three tasks and jumps to mark each one ready.">
 </picture>
 
 I start with what someone should be able to do when the feature ships. Then I split the work into changes we can review and test separately. For each one, I write down what should change and what needs to keep working.
@@ -26,7 +26,7 @@ I also mentor junior engineers. Three engineers I mentored were shipping changes
   <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/verify-mobile-still.svg">
   <source media="(max-width: 760px)" srcset="assets/verify-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/verify-still.svg">
-  <img src="assets/verify.svg" width="100%" alt="AI drafts code and tests for the first task. I spot a missing case, ask for one more test, and run the checks myself.">
+  <img src="assets/verify.svg" width="100%" alt="Level 2. An AI robot drafts code and tests. Mustafa spots a bug in a gap, asks for one more test, then crosses the bridge and runs the checks himself.">
 </picture>
 
 I give AI one task at a time, explain the constraints, and ask for a first pass at the code and tests.
@@ -39,7 +39,7 @@ The code and tests can share the same wrong assumption. I check both against the
   <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/cabinet-mobile-still.svg">
   <source media="(max-width: 760px)" srcset="assets/cabinet-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/cabinet-still.svg">
-  <img src="assets/cabinet.svg" width="100%" alt="TypeScript, JavaScript, HTML5, CSS3, React, Remix, Vue, Nuxt, PHP, Laravel, Python, FastAPI, Redux, GraphQL, Vite, and Figma.">
+  <img src="assets/cabinet.svg" width="100%" alt="Mustafa’s inventory of TypeScript, JavaScript, HTML5, CSS3, React, Remix, Vue, Nuxt, PHP, Laravel, Python, FastAPI, Redux, GraphQL, Vite, and Figma.">
 </picture>
 
 - **Languages** · TypeScript, JavaScript (ES6+), PHP, Python, HTML5, CSS3
@@ -62,7 +62,7 @@ The code and tests can share the same wrong assumption. I check both against the
   <source media="(max-width: 760px) and (prefers-reduced-motion: reduce)" srcset="assets/evening-mobile-still.svg">
   <source media="(max-width: 760px)" srcset="assets/evening-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/evening-still.svg">
-  <img src="assets/evening.svg" width="100%" alt="A cat sends a pixel heart beneath the northern lights.">
+  <img src="assets/evening.svg" width="100%" alt="At the save point, Mustafa and his cat rest by a campfire under the northern lights. A pixel heart floats above the cat. Continue?">
 </picture>
 
 Tell me about it on [LinkedIn](https://www.linkedin.com/in/mustafa-el-gaml/) or [send me an email](mailto:mustafa.sayed.mahmoud@gmail.com). You can also find me on [DEV](https://dev.to/mostafaelgamal) and [X](https://x.com/Mustafa_ElGaml0).

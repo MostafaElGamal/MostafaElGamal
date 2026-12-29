@@ -32,39 +32,27 @@ function end() {
 function motion(cls) {
   svg += '<g class="' + cls + '">'
 }
-function start(n = 8) {
+
+function define(id, draw) {
+  const scene = svg
   svg = ''
-  seed = n
-  css = `
-  @keyframes type{0%,10%,95%,100%{transform:translateX(0)}35%,70%{transform:translateX(30px)}}
-  .typing{animation:type 8s steps(10) infinite}
-  @keyframes blink{0%,95%,100%{opacity:0}96%,99%{opacity:1}}
-  .blink{opacity:0;animation:blink 4.5s steps(1) infinite}
-  @keyframes drift{to{transform:translateX(15px)}}
-  @keyframes float{50%{transform:translateY(-2px)}}
-  @keyframes wink{0%,93%,100%{opacity:1}95%,98%{opacity:0}}
-  @keyframes pulse{50%{opacity:.25}}
-  @keyframes tail{50%{transform:translateX(-2px)}}
-  @keyframes steam{0%{opacity:0}25%{opacity:.8}100%{transform:translate(2px,-7px);opacity:0}}
-  .cloud{animation:drift 18s steps(15) infinite alternate}
-  .float{animation:float 3s steps(2) infinite}
-  .eye{animation:wink 5.3s steps(1) infinite}
-  .tail{animation:tail 2s steps(2) infinite}
-  .light{animation:pulse 2.5s steps(4) infinite}
-  .spark{animation:pulse 1.8s steps(3) infinite reverse}
-  .steam{animation:steam 3s steps(7) infinite}`
+  draw()
+  defs += '<g id="' + id + '">' + svg + '</g>'
+  svg = scene
 }
-function save(name, w, h, title, frozen = '.mint,.blink{opacity:0}') {
+function use(id, x = 0, y = 0) {
+  svg += '<use href="#' + id + '" x="' + x + '" y="' + y + '"/>'
+}
+function save(name, w, h, title) {
   const data = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 3}" height="${h * 3}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" role="img">
 <title>${title}</title>
-<style>${css}
+<style>${poster}${css}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<defs><clipPath id="frame"><path d="M5 0H${w - 5}v2h3v3h2V${h - 5}h-2v3h-3v2H5v-2H2v-3H0V5h2V2h3Z"/></clipPath></defs>
+<defs><clipPath id="frame"><path d="M5 0H${w - 5}v2h3v3h2V${h - 5}h-2v3h-3v2H5v-2H2v-3H0V5h2V2h3Z"/></clipPath>${defs}</defs>
 <g clip-path="url(#frame)">${svg}</g></svg>\n`
   writeFileSync(new URL('../assets/' + name + '.svg', import.meta.url), data)
-  // Some browsers don't pass reduced motion preferences into SVG images.
-  const still = data.replace(/<style>[\s\S]*?<\/style>/, '<style>' + frozen + '</style>')
+  const still = data.replace(/<style>[\s\S]*?<\/style>/, '<style>' + poster + '</style>')
   writeFileSync(new URL('../assets/' + name + '-still.svg', import.meta.url), still)
 }
 // Seven-row pixel lettering. Each row is a five-bit mask.
@@ -129,6 +117,7 @@ const font = {
   3: [30, 1, 1, 14, 1, 1, 30],
   4: [2, 6, 10, 18, 31, 2, 2],
   9: [14, 17, 17, 15, 1, 1, 14],
+  '?': [14, 17, 1, 2, 4, 0, 4],
   '-': [0, 0, 0, 15, 0, 0, 0],
   '!': [4, 4, 4, 4, 4, 0, 4],
   '.': [0, 0, 0, 0, 0, 0, 4],
@@ -143,29 +132,24 @@ function label(str, x, y, c = cream, size = 1, center = false, bold = 0) {
       pos += 4
       continue
     }
-    if (l === '%') {
-      for (let i = 0; i < 7; i++) {
-        d += 'M' + (pos + 6 - i) + ' ' + i + 'h1.4v1h-1.4z'
-        if (i < 2 || i > 4) d += 'M' + (pos + (i < 2 ? 0 : 5)) + ' ' + i + 'h2v1h-2z'
-      }
-      pos += 8
-      continue
-    }
-    const rows = font[l].map((n) => n.toString(2).padStart(5, '0'))
-    const cols = [0, 1, 2, 3, 4].filter((i) => rows.some((row) => row[i] === '1'))
+    // A wider M keeps both counters open in the title lettering.
+    const wide = bold && l === 'M'
+    const glyph = wide ? [99, 119, 127, 107, 99, 99, 99] : font[l]
+    const rows = glyph.map((n) => n.toString(2).padStart(wide ? 7 : 5, '0'))
+    const cols = [...rows[0]].map((_, i) => i).filter((i) => rows.some((row) => row[i] === '1'))
     rows.forEach((r, i) => {
       for (const m of r.matchAll(/1+/g)) {
-        const len = m[0].length + bold
+        const len = m[0].length + (wide ? 0 : bold)
         d += 'M' + (pos + m.index - cols[0]) + ' ' + i + 'h' + len + 'v1h-' + len + 'z'
       }
     })
-    pos += cols.at(-1) - cols[0] + 2 + bold
+    pos += cols.at(-1) - cols[0] + 2 + (wide ? 0 : bold)
   }
-  if (center) x -= ((pos - 1) * size) / 2
+  if (center) x -= Math.floor(((pos - 1) * size) / 2)
   svg +=
     '<path transform="translate(' + x + ' ' + y + ') scale(' + size + ')" fill="' + c + '" d="' + d + '"/>'
 }
-function sprite(x, y, art, palette, scale = 1) {
+function sprite(x, y, art, palette) {
   const paths = {}
   art
     .trim()
@@ -179,8 +163,7 @@ function sprite(x, y, art, palette, scale = 1) {
       }
     })
   group(x, y)
-  for (const [color, d] of Object.entries(paths))
-    svg += '<path transform="scale(' + scale + ')" fill="' + color + '" d="' + d + '"/>'
+  for (const [color, d] of Object.entries(paths)) svg += '<path fill="' + color + '" d="' + d + '"/>'
   end()
 }
 function disc(x, y, r, c) {
@@ -195,312 +178,150 @@ function star(x, y, c = cream) {
   box(x - 2, y, 5, 1, c)
   box(x, y - 2, 1, 5, c)
 }
-function cat(x, y) {
+function panel(x, y, w, h, c, edge = ink) {
+  box(x + 2, y, w - 4, h, edge)
+  box(x, y + 2, w, h - 4, edge)
+  box(x + 2, y + 1, w - 4, h - 2, c)
+  box(x + 1, y + 2, w - 2, h - 4, c)
+}
+function at(x, y, draw, scale = '1') {
   group(x, y)
-  const p = { b: ink, o: orange, r: '#c05438', g: gold, w: cream }
-  motion('tail')
-  sprite(
-    13,
-    15,
-    `
-  ..bbb...bbb
-  .booob.bogb
-  boogoobboob
-  brrrooooob
-  .bbbrrrbb
-  ....bbb`,
-    p,
-  )
-  end()
-  sprite(
-    0,
-    0,
-    `
-  .bb........bb
-  .bgb......bgb
-  .bogbbbbbbgob
-  .bogoogogogob
-  bgggoororooorb
-  bgoogooooooorb
-  boooooooowoorb
-  boowwwwwwwworb
-  .brwwwbwwworb
-  ..brwwwwworbb
-  ...bggggoooorb
-  ..bwwwogooorrb
-  ..bwwwwooooorob
-  ..bwwwwgooorrrob
-  ..bwwwwgoogooorb
-  ..bwwwoogooorrrob
-  ..bwwwoogoooorrob
-  .bgwwbwogoooorrob
-  .bwwbbwwgwwwwwrb
-  ..bbbbbbbbbbbbb`,
-    p,
-  )
-  motion('eye')
-  box(3, 5, 2, 2, ink)
-  box(9, 5, 2, 2, ink)
+  svg += '<g transform="scale(' + scale + ')">'
+  draw()
   end()
   end()
 }
-function plant(x, y, s = 1) {
+const fps = 12
+let frames, still, poster, counter, defs
+function clamp(n) {
+  return Math.max(0, Math.min(1, n))
+}
+function move(t, a, b, x, y) {
+  return Math.round(x + (y - x) * clamp((t - a) / (b - a)))
+}
+function track(fn, draw) {
+  const name = 'frame' + counter++,
+    samples = []
+  let last
+  for (let f = 0; f < frames; f++) {
+    const v = fn(f / fps)
+    if (v === last) continue
+    samples.push(((f * 100) / frames).toFixed(4) + '%{' + v + '}')
+    last = v
+  }
+  if (samples.length > 1)
+    css +=
+      '@keyframes ' +
+      name +
+      '{' +
+      samples.join('') +
+      '}.' +
+      name +
+      '{animation:' +
+      name +
+      ' ' +
+      frames / fps +
+      's step-end infinite}\n'
+  poster += '.' + name + '{' + fn(still) + '}\n'
+  motion(name)
+  draw()
+  end()
+}
+function shift(fn, draw) {
+  track((t) => {
+    const [x, y] = fn(t)
+    return 'transform:translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'
+  }, draw)
+}
+function show(fn, draw) {
+  track((t) => 'opacity:' + (fn(t) ? 1 : 0), draw)
+}
+function between(a, b, draw) {
+  show((t) => t >= a && t < b, draw)
+}
+function checkMark(x, y, color = mint) {
   sprite(
     x,
     y,
     `
-  .........b
-  ........bmb.....bb
-  ..bbb...bmb....bmb
-  ..bmmmb.bgtb..bggb
-  ...bggmbbggb.bmgb
-  ....btgmbbgbbmgtb
-  ......btgbgbggtb..
-  .bbbbb.bgggggb.bbbb
-  bmmmmgbbbgggbbgggmb
-  .bttggggbggggttbb
-  ....bbbbbtgtbbb
-  ........btgb
-  ....bbbbbbbbbbb
-  ....bwwwwwwwwob
-  ....bgoooooorrb
-  .....bogggorrb
-  .....boooorrbb
-  .....brooorrb
-  ......brrrbb
-  ......bbbbb`,
-    { b: ink, g: sea, t: teal, m: mint, w: cream, o: orange, r: red },
-    s,
+  .......gg
+  ......ggg
+  .....ggg
+  gg..ggg
+  gggggg
+  .gggg
+  ..gg`,
+    { g: color },
   )
 }
-function coder(x, y) {
-  group(x, y)
-  sprite(
-    0,
-    0,
-    `
-  ..........bbbbbbbbbb
-  .......bbbhhhhhhhhhhbbb
-  .....bbhhhhaaaaaaaaaahhb
-  ....bhhhaaaaaaaaaaaaaaahb
-  ....bhaaaaaaaaaaaaaaaaaahb
-  ...bhaaaaaaaaaaaaaaaaaaaab
-  ...baaaaaahaaaaaaaaaaaaaab
-  ...baaahhhhaaaaaaaaaaaaaaab
-  ....bgoooooohhaaaaaaaaaaaab
-  ....bggggoooohhaaaaaaaaaaab
-  ....bggggooooohhaaaaaaaaaab
-  ...boggbbboooohhaaaaaaaaaab
-  ...bggoooooooohhaaaaaaaaaab
-  ...bggoobbooooohhooooaaaabb
-  ..boggoobbooooohoggrohaaab
-  .bogggooooooooohogorohhaab
-  .booooooohhoooohhoorohhab
-  ..brrroohahhhhhhhoorrrbbb
-  ...baaaahaaaaaaahhrrrrb
-  ...boowwwoaaaaaahhrrrob
-  ...baaaaaaaaaaahhrrrrob
-  ....baaaaaaaaahhrrrroob
-  ....baaaaaaaahhrrrbbbttbbb
-  .....baaaaahhrrbbbttmmmmmtb
-  ......bbbbbbbbttmmmmmggggmtb
-  ...........btmmggggggggggggtb
-  ..........bmgggggggggggggggtb
-  .........bmgggggggtttttttttb
-  ........bmggggggttggggggtttb
-  .......bmggggggtggggggggggtb
-  ......bmggggggtggggggggggggtb
-  ......bmgggggtgggggggggggggtb
-  .....bmgggggttgggggggggggggtb
-  ....bmggggggtggggggggggggggtb
-  ...bmggggggttggggggggggggggtb`,
-    {
-      b: ink,
-      h: '#503143',
-      a: '#21182d',
-      o: '#cb6c49',
-      g: '#ffa461',
-      r: '#8c3d3a',
-      w: cream,
-      t: teal,
-      m: mint,
-    },
-    2,
-  )
-  motion('blink')
-  box(16, 26, 4, 4, '#cb6c49')
-  box(16, 28, 4, 2, ink)
-  end()
-  // Hoodie and sleeves
-  box(13, 51, 36, 27, sea)
-  box(15, 53, 16, 16, sea)
-  box(20, 54, 19, 2, teal)
-  box(25, 56, 14, 2, teal)
-  box(32, 52, 6, 2, mint)
-  box(6, 67, 47, 12, ink)
-  box(8, 67, 41, 10, sea)
-  box(12, 76, 38, 3, teal)
-  box(23, 60, 2, 13, teal)
-  box(21, 62, 2, 7, teal)
-  box(12, 69, 10, 2, teal)
-  box(15, 50, 29, 2, teal)
-  box(21, 50, 14, 2, mint)
-  box(10, 55, 2, 14, mint)
-  group(-15, 64)
-  motion('float')
-  box(0, 6, 22, 7, ink)
-  box(4, 4, 11, 3, ink)
-  box(6, 6, 11, 4, orange)
-  box(2, 9, 12, 2, '#d46443')
-  box(7, 6, 7, 2, gold)
-  box(15, 3, 13, 10, ink)
-  box(17, 5, 11, 6, sea)
-  box(17, 5, 10, 2, mint)
-  end()
-  end()
-  box(-5, 72, 27, 9, ink)
-  box(-1, 70, 14, 3, ink)
-  box(1, 72, 13, 3, orange)
-  box(-3, 74, 17, 4, orange)
-  box(-1, 76, 2, 2, '#c46741')
-  box(5, 76, 2, 2, '#c46741')
-  box(12, 69, 27, 11, ink)
-  box(14, 71, 23, 7, sea)
-  box(14, 71, 19, 2, mint)
-  box(16, 73, 2, 5, teal)
-  box(27, 65, 2, 6, teal)
-  box(29, 69, 3, 2, teal)
-  // Desk chair
-  box(34, 58, 28, 50, ink)
-  box(37, 55, 22, 3, ink)
-  box(37, 58, 21, 44, dark)
-  box(37, 58, 19, 2, mauve)
-  box(34, 62, 3, 36, blue)
-  box(58, 62, 2, 34, blue)
-  box(39, 65, 2, 24, blue)
-  box(37, 93, 21, 2, blue)
-  end()
+
+function makeStrip(name, seconds, freezeAt, title, heights, draw) {
+  for (const small of [false, true]) {
+    svg = defs = poster = ''
+    seed = 26
+    frames = seconds * fps
+    still = freezeAt
+    counter = 0
+    css = `
+@keyframes pulse{50%{opacity:.35}}
+.light{animation:pulse 2s steps(4) infinite}
+.spark{animation:pulse 2s steps(4) infinite reverse}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.float{animation:bob 2s steps(2) infinite}
+`
+    const w = small ? 180 : 344,
+      h = heights[Number(small)]
+    draw(w, h, small)
+    save(name + (small ? '-mobile' : ''), w, h, title)
+  }
 }
-function desk() {
-  // Dark window frame with a few hanging lights at the edges.
-  box(0, 0, 230, 3, ink)
-  box(0, 101, 230, 4, deep)
-  box(0, 101, 230, 1, '#76aece')
-  for (const x of [2, 225]) {
-    box(x, 0, 3, 101, ink)
-    box(x + 1, 0, 1, 101, blue)
-  }
-  for (const [x, y] of [
-    [10, 19],
-    [22, 13],
-    [35, 7],
-    [193, 8],
-    [204, 13],
-    [216, 23],
-  ]) {
-    box(x, 0, 1, y, ink)
-    box(x - 1, y - 1, 3, 3, ink)
-    motion('light')
-    disc(x, y + 3, 6, '#ffae5124')
-    disc(x, y + 3, 4, '#ffae513d')
-    end()
-    disc(x, y + 3, 2, gold)
-    box(x - 1, y + 2, 2, 3, cream)
-  }
-  box(0, 105, 230, 45, dark)
-  for (let i = 0; i < 5; i++) box(0, 106 + i * 4, 230, 1, blue)
-  // Monitor
-  group(37, 71)
-  box(28, 37, 7, 15, ink)
-  box(20, 50, 23, 3, ink)
-  box(2, 0, 61, 43, ink)
-  box(0, 2, 65, 39, ink)
-  box(2, 1, 61, 1, mauve)
-  box(3, 4, 59, 34, '#191c39')
-  box(3, 4, 59, 5, blue)
-  box(3, 9, 9, 29, dark)
-  ;[pink, gold, mint].forEach((c, i) => box(5 + i * 3, 6, 2, 2, c))
-  for (let j = 0; j < 8; j++) {
-    box(5, 12 + j * 3, 4, 1, mauve)
-    const x = 15 + [0, 3, 6, 3, 0, 3, 3, 0][j],
-      y = 12 + j * 3
-    box(x, y, 8, 1, [pink, mint, gold][j % 3])
-    box(x + 10, y, rand(9) + 4, 1, cream)
-    if (j < 6) box(x + 24, y, rand(9) + 2, 1, [mint, pink][j % 2])
-  }
-  svg += '<svg x="15" y="32" width="43" height="4" overflow="hidden">'
-  box(0, 0, 43, 4, '#191c39')
-  box(0, 1, 9, 1, pink)
-  box(12, 1, 7, 1, gold)
-  box(21, 1, 11, 1, mint)
-  box(34, 1, 3, 1, cream)
-  motion('typing')
-  box(8, 0, 35, 4, '#191c39')
-  motion('light')
-  box(8, 0, 2, 3, mint)
-  end()
-  end()
-  svg += '</svg>'
-  motion('spark')
-  box(58, 40, 2, 1, mint)
-  end()
-  box(31, 43, 2, 7, blue)
-  box(22, 50, 18, 1, mauve)
-  end()
-  box(81, 121, 49, 3, ink)
-  box(83, 120, 37, 1, mauve)
-  for (let i = 0; i < 11; i++) box(85 + i * 3, 119, 2, 1, cream)
-  box(0, 124, 230, 26, ink)
-  box(0, 124, 230, 2, '#feae63')
-  box(0, 126, 230, 5, '#aa4c40')
-  box(0, 131, 230, 2, '#68334c')
-  box(0, 137, 230, 13, deep)
-  for (let i = 0; i < 25; i++) box(rand(230), 126 + rand(4), rand(10) + 2, 1, '#863945')
-  // Tea, cat and plant
-  box(22, 112, 7, 9, ink)
-  box(24, 114, 3, 5, cream)
-  box(26, 110, 13, 14, ink)
-  box(27, 111, 11, 11, cream)
-  box(28, 112, 9, 2, red)
-  box(35, 115, 3, 7, '#df9261')
-  motion('steam')
-  box(31, 105, 2, 4, cream)
-  box(33, 102, 2, 4, cream)
-  end()
-  cat(2, 104)
-  plant(193, 84, 2)
-  coder(118, 44)
-}
+
 // The ribbons are drawn in pixel columns. Each layer drifts at its own speed.
-function polarSky(width, horizon) {
+function polarSky(width, horizon, dusk) {
+  const period = frames / fps === 8 ? 8 : frames / (2 * fps)
   css += `
   @keyframes polarWave{0%,100%{transform:translate(-8px,0)}50%{transform:translate(7px,-3px)}}
   @keyframes polarLight{0%,100%{opacity:.55}55%{opacity:1}}
   @keyframes streak{0%,63%{transform:translate(0,0);opacity:0}64%{opacity:1}75%,100%{transform:translate(-62px,31px);opacity:0}}
-  .wave{animation:polarWave 12s steps(15) infinite}
-  .veil{animation:polarWave 16s steps(15) infinite -8s}
-  .rays{animation:polarLight 6s steps(9) infinite}
-  .meteor{animation:streak 8s linear infinite -4s;opacity:0}`
-  const skyColors = [
-    '#080d26',
-    '#0e1636',
-    '#121e48',
-    '#182858',
-    '#1a356b',
-    '#244579',
-    '#285a85',
-    '#366993',
-    '#4b76a4',
-    '#787fb9',
-    '#a58dcc',
-    '#edabd2',
-  ]
+  .wave{animation:polarWave ${period}s steps(15) infinite}
+  .veil{animation:polarWave ${period}s steps(15) infinite -${period / 2}s}
+  .rays{animation:polarLight ${period / 2}s steps(9) infinite}
+  .meteor{animation:streak ${period}s steps(31) infinite -${period / 2}s;opacity:0}`
+  const skyColors = dusk
+    ? [
+        '#141334',
+        '#1b193e',
+        '#292454',
+        '#3d3369',
+        '#57417d',
+        '#754e8b',
+        '#9b5d94',
+        '#b5648e',
+        '#d77988',
+        '#ef9688',
+        '#ffb480',
+        '#ffcd90',
+      ]
+    : [
+        '#080d26',
+        '#0e1636',
+        '#121e48',
+        '#182858',
+        '#1a356b',
+        '#244579',
+        '#285a85',
+        '#366993',
+        '#4b76a4',
+        '#787fb9',
+        '#a58dcc',
+        '#edabd2',
+      ]
   for (const [i, c] of skyColors.entries()) {
     const top = Math.floor((horizon * i) / skyColors.length)
     box(0, top, width, horizon - top, c)
     for (let j = 0; j < 18; j++) box(rand(width), top - rand(2), rand(10) + 1, 1, c)
   }
-  for (let n = 0; n < 2; n++) {
+  for (let n = 0; n < (dusk ? 1 : 2); n++) {
     motion(n ? 'wave' : 'veil')
     const bands = n
       ? ['#52eebe12', '#44eddd23', '#34efda45', '#40ffd366', '#66ffc4b0', '#acfbcfdb']
@@ -553,10 +374,10 @@ function polarSky(width, horizon) {
     [206, 41],
   ]) {
     motion('light')
-    star(x, y, '#c6fff9')
+    star(Math.round((x * width) / 230), y, '#c6fff9')
     end()
   }
-  group(163, 13)
+  group(width - 58, 13)
   motion('meteor')
   for (let i = 0; i < 12; i++) box(i * 2, -i, 2, 1, '#dafffc', ' opacity="' + (1 - i / 12).toFixed(2) + '"')
   star(0, 0)
@@ -592,41 +413,10 @@ function summit(x, y, size, lit, shade, ice) {
   }
   end()
 }
-function highlands(width, y) {
-  box(0, y, width, 52, '#18254a')
-  for (let x = -8; x < width + 20; x += 22 + rand(13)) {
-    const h = rand(13) + 16
-    summit(x, y - h, h, '#556b9f', '#43538b', '#afb6df')
-  }
-  for (const [x, h] of [
-    [16, 30],
-    [51, 24],
-    [78, 34],
-    [165, 25],
-    [207, 37],
-    [255, 29],
-    [317, 28],
-    [366, 34],
-  ]) {
-    if (x < width + 12) summit(x, y - h, h + 8, '#425790', '#273a6d', '#a5d9fa')
-  }
-  for (let i = 0; i < 2; i++) {
-    for (let x = -3; x < width + 4; x += 3 + rand(4)) {
-      const top = y + 6 + i * 8
-      pine(
-        x,
-        top,
-        8 + rand(10) + Math.round(4 * Math.cos(x / 18)),
-        i ? '#122341' : '#1d3461',
-        i ? '#274467' : '#365588',
-      )
-    }
-  }
-}
 function observatory(x, y) {
   group(x, y)
   // Snowy ledge, warm service building and the rotating telescope dome.
-  for (let i = 0; i < 35; i++) {
+  for (let i = 0; i < 44; i++) {
     const span = 14 + Math.floor(i * 0.5) + rand(3)
     box(-span, i, span * 2, 1, '#0a1833')
     box(-span, i, 3 + rand(4), 1, i < 6 ? '#8196ce' : '#374878')
@@ -667,110 +457,1391 @@ function observatory(x, y) {
   end()
   end()
 }
-function mountainWindow() {
-  polarSky(230, 67)
-  highlands(230, 80)
-  observatory(103, 66)
-  pine(6, 108, 62, '#08162f', '#20385a')
-  pine(22, 105, 43, '#0a1931', '#2a4264')
-  pine(214, 109, 49, '#0b1731', '#25486b')
-  pine(225, 106, 68, '#08162f', '#21365a')
-  // A few fireflies between the pines.
-  for (let i = 0; i < 26; i++) {
-    motion(i % 2 ? 'light' : 'spark')
-    const x = rand(230),
-      y = 79 + rand(21)
-    disc(x, y, 2, '#ffd66b22')
-    box(x, y, 1, 1, gold)
-    end()
+
+const dyes = {
+  k: '#0d1024', // ink
+  h: '#20192b',
+  b: '#42263a',
+  u: '#6d4353', // curls
+  f: '#291c2b',
+  e: '#502c33', // beard
+  r: '#9f473a',
+  o: '#d07445',
+  s: '#ec9556',
+  l: '#ffc27b', // skin
+  w: cream,
+  a: orange,
+  g: gold,
+  j: '#a95035',
+  c: '#6c3235', // leather
+  t: sea,
+  m: mint,
+  d: teal,
+  i: '#1d344c',
+  y: '#48c9b7', // fabric
+  n: '#252444',
+  p: '#38416b',
+  q: '#536394',
+}
+// The head is shared by all poses. Body coordinates are relative to the floor.
+function rangerHead() {
+  define('ranger-head', () =>
+    sprite(
+      -6,
+      -43,
+      `
+    .....kkk.kkkk
+    ...kkubbkbuubkk
+    ..kubhbhhbhhbhk
+    .kbhhhkhhhbhhhbk
+    kbhhbhhhbooolsk
+    khhkhhhoosssslk
+    .khhhrrosfffsfk
+    .khhosrooslkslk
+    ..khrorooskksslk
+    ...khooesssoook
+    ....kroeffffffk
+    .....krefffllfk
+    ......kfefffffk
+    .......kkffefk
+    .........kkkk`,
+      dyes,
+    ),
+  )
+}
+// Each entry gives the body origin, head offset, and body pixels.
+const ranger = {
+  rest: [
+    -12,
+    -32,
+    0,
+    1,
+    `
+    ..........krroo
+    ....kkkkk.krroo
+    ....kmytykkrrook
+    .....kttyyykroorkk
+    ....kykddttymymmmk
+    ...ktkttymktddtgwtkk
+    ....kkttymmktggidyktk
+    .....kttymmkjaktgtkdtk
+    ....kdttymkjakidgtkdtk
+    ....kdttymkakiqdgtkddtk
+    ....kdttymkkiipdgtkddtk
+    ...kdttymkkciipdgtkiidtk
+    ...kdtttmkccgwwgcckiidtk
+    .kkkdtttykccggaactkiidtk
+    kggakdttykgknnnkgdkiddtk
+    kajjjkdttykkpppkgtkjjjk
+    kjjcgkdtjggknnpkdtykcjjk
+    kcakwwkdjjaaknnkkdtkcck
+    kjccggckccjkqknnkkdkkk
+    kjjjccjckkkpqknnppkk
+    .kcccccknnppqkinnpk
+    ..kkkkkknnppqkinnpk
+    ..diiiiknnppqkinnpk
+    ..gddddknnppqkinnppk
+    ..kggggknppqqkinnppk
+    ...kkkkknppqqkinnppk
+    ....kjjjagpqkkiccjjjk
+    ....kccjjqkk..kcccek
+    ....kcjjjakk..keccjjkk
+    ....kcjjjjaak.keccccjjk
+    ....kccccccck.kfeeeeeek
+    .....kkkkkkk...kkkkkkk`,
+  ],
+  idle: [
+    -12,
+    -33,
+    0,
+    0,
+    `
+    ..........krroo
+    ....kkkkk.krroo
+    ....kmytykkrrook
+    .....kttyyykroorkk
+    ....kykddttymymmmk
+    ...ktkttymktddtgwtkk
+    ....kkttymmktggidyktk
+    .....kttymmkjaktgtkdtk
+    ....kdttymkjakidgtkdtk
+    ....kdttymkakiqdgtkddtk
+    ....kdttymkkiipdgtkddtk
+    ...kdttymkkciipdgtkiidtk
+    ...kdtttmkccgwwgcckiidtk
+    .kkkdtttykccggaactkiidtk
+    kggakdttykgknnnkgdkiddtk
+    kajjjkdttykkpppkgtkjjjk
+    kjjcgkdtjggknnpkdtykcjjk
+    kcakwwkdjjaaknnkkdtkcck
+    kjccggckccjkqknnkkdkkk
+    kjjjccjckkkpqknnppkk
+    .kcccccknnppqknnppk
+    ..kkkkkknnppqkinnpk
+    ..diiiiknnppqkinnpk
+    ..gddddknnppqkinnppk
+    ..kggggknppqqkinnppk
+    ...kkkkknppqqkinnppk
+    .....kknnppqkkinnpkk
+    ....kjjjagqk..kccjjjk
+    ....kccjjqk...kcccek
+    ....kcjjjakk..keccjjkk
+    ....kcjjjjaak.keccccjjk
+    ....kccccccck.kfeeeeeek
+    .....kkkkkkk...kkkkkkk`,
+  ],
+  // During each planted phase the boot moves back three pixels per tick.
+  run0: [
+    -16,
+    -34,
+    2,
+    -1,
+    `
+    ................krroo
+    ..........kkkkk.krroo
+    ..........kmytykkrrook
+    ...........kttyyykroorkk
+    ..........kykddttymymmmk
+    .........kkkttymktddtgwtkk..kkk
+    ........kkmmttymkttggidyktkkjjjk
+    ......kkmmyyttymkjaktgtkdtkiccjjk
+    .....kdttyttttdkjakidgtkdtidccck
+    .....kdtttttddkjakiqdgtkdiddtkk
+    .....kdtttydkkjakiipdgtkiddtk
+    ......kdttykdjakciipdgtkdttk
+    .......kdttykajccgwwgcckdtk
+    .....kkkdtjggkjccggaactkdtk
+    ....kggakdjjaakgknnnkgdkkk
+    ..kkkajjjkccjkdgkpppkgtk
+    kkttkjjcggkkktdgknnpkdtyk
+    dtiikcakwwkjkgknnnnkkdtk
+    gdiikjccggcjkkkpqknnkkdk
+    kgddkjjjccjckppqkkinnpkk
+    .kgggkcccccknppqkkinnppk
+    ..kkkkkkkkknnppqk.kiinnpk
+    ....kcjcccknnppqk..kinnppk
+    ....kcjjjagppqqk...kinnpk
+    ....kcjajjcppqqk....kinnpk
+    .....kccjjcppqk.....kinnpkk
+    ......kcccnnnk......kiccjjjk
+    .......kkkkkk........kcccek
+    .....................keccjjkk
+    .....................keccccjjk
+    .....................kfeeeeeek
+    ......................kkkkkkk`,
+  ],
+  run1: [
+    -15,
+    -33,
+    2,
+    0,
+    `
+    ...............krroo
+    .........kkkkk.krroo
+    .........kmytykkrrook
+    ..........kttyyykroorkk
+    .........kykddttymymmmk
+    ........ktkttymktddtgwtkk
+    .........kkttymmktggidyktk
+    .........kdttymkjaktgtkdtkkkk
+    ........kdttymkjakidgtkdtkjjjk
+    .......kkdttymkakiqdgtkdttccjjk
+    ......kdttyymkakiipdgtkttdccck
+    ......kdtttmkakciipdgtktdddik
+    ......kdtttyykccgwwgccktdiik
+    ....kkkkkdtttykkggaactktikk
+    ...kggaaakdttjggknnkgdkkk
+    ...kajjjjjkddjjaakpkgtk
+    ..kkjjcggcckkccjknpkdtyk
+    kktkcakwwkjkgkdknnkkdtk
+    dtikjccggcjkkkkqknnkkdk
+    gdikjjjccjcknppqknnppkk
+    kgddkcccccknnppqkinnppk
+    .kggkkkkkkcnnppqkinnppk
+    ..kkkkccjjcnnppqkkinnppk
+    ......kcccpqqppqkkiinnpk
+    .......knnpnppqqk.kinnppk
+    ........kknnppqqk.kinnpk
+    ..........knppqk..kinnpk
+    ...........kknk..kccjjjk
+    .............k...kcccek
+    .................keccjjkk
+    .................keccccjjk
+    .................kfeeeeeek
+    ..................kkkkkkk`,
+  ],
+  run2: [
+    -14,
+    -32,
+    2,
+    1,
+    `
+    ..............krroo
+    ........kkkkk.krroo
+    ........kmytykkrrook
+    .........kttyyykroorkk
+    ........kykddttymymmmk
+    .......ktkttymktddtgwtkk
+    ........kkttymmktggidyktk
+    ........kkttymmkaktgtktk
+    .........kdttymkkidgtktk
+    .........kdttymkiqdgtkk
+    ........kdttymkiipdgtkk
+    ........kdttymkiipdgtkkkk
+    ........kdttyykkkkkcckjjjk
+    ...kkkkkkdttttyyjggktkccjjk
+    ..kggaaakdttttttjjaakkccck
+    ..kajjjjjkkdddttccjktkiik
+    ..kjjcggcckkkkddddkdtykk
+    ..kcakwwkjkgknkkkkkdtk
+    kkkjccggcjkkkppqkpkkdk
+    dtkjjjccjckccnppqkpkkk
+    gddkccccckjjagnppqkpk
+    kggdkkkkkjajjcqqppqkk
+    .kkgggggkccjjcppnppqk
+    ...kkkkk.kcccpppnppqqk
+    ..........kknnnnnppqkk
+    ............kkkknnnkpk
+    .............kcckkkppk
+    .............kcccenpk
+    .............keccjjkk
+    .............keccccjjk
+    .............kfeeeeeek
+    ..............kkkkkkk`,
+  ],
+  run3: [
+    -15,
+    -33,
+    2,
+    0,
+    `
+    ...............krroo
+    .........kkkkk.krroo
+    .........kmytykkrrook
+    ..........kttyyykroorkk
+    .........kykddttymymmmkk
+    ........ktkttymktddtgwtkk
+    .........kkttymmktggidykk
+    .........kkttymmkaktgtkdk
+    ..........kkdttymkidgtkik
+    ..........kkdttymkqdgtkk
+    ..........kdkdttymkdkkkk
+    .........kkdkdttymkkyjggk
+    .........tkjakdttyyytjjaak
+    ....kkkkkkktdkdttttttccjk
+    ...kggaaagaktkdtttttdddk
+    ...kajjjjjjktdkkddddkkk
+    ..kkjjcggccktdgkkkkkdtyk
+    kktkcakwwkjkgknnnnkkdtk
+    dtikjccggcjkkknpppkkkdkk
+    gdikjjjccjckknnnnnppnkkqk
+    kgddkccccckddkknnnnnnppqk
+    .kgggkkkkkkgg.kkkknnnppqk
+    ..kkkkggkk.kkkikjjjagqnk
+    ......kk.....kikccjjqkk
+    .............kikcjjjakk
+    .............kikcjjjjaak
+    ............kkikccccccck
+    ...........kccjjkkkkkkk
+    ...........kcccepk
+    ...........keccjjkk
+    ...........keccccjjk
+    ...........kfeeeeeek
+    ............kkkkkkk`,
+  ],
+  run4: [
+    -16,
+    -34,
+    2,
+    -1,
+    `
+    ................krroo
+    ..........kkkkk.krroo
+    ..........kmytykkrrook
+    ...........kttyyykroorkk
+    ..........kykddttymymmmkk
+    .........ktkttymmkkdtgwtkk..kkk
+    ..........kkttymymmkgidykk.kjggk
+    .......kkkkkttymtyymkktkdkkdjjaak
+    ......kidttkkkdttttymmkkikdtccjk
+    .....kiidtdktdkddtttyymmkdttykk
+    ......kidttkddjkkddtttyydttyk
+    ......kiddtkdjakckkdttdttyyk
+    .......kiddkjajccgwkdddtttk
+    .....kkkkkkktdjccggakkdtttk
+    ....kggaaagaktdgknnnkgkkdk
+    ..kkkajjjjjjktdgkpppkgtkk
+    kkttkjjcggccktdgknnpkdtyk
+    dtiikcakwwkjkgknnnnkkdtk
+    gdiikjccggcjkkkpppqqkkdk
+    kgddkjjjccjckknnnpppqqkk
+    .kgggkccccckgdknnnppppqk
+    ..kkkgkkkkkkkgnkknnnnppqk
+    ....kkkkkkkkiknppknnnppqk
+    ....keccccjnnpppk.kknppqk
+    ....kecjjjcnnppk....knppqk
+    .....keecccnnpk.....knppqkk
+    ......keeeiiik......knjjjagk
+    .......kkkkkk........kccjjk
+    .....................kcjjjakk
+    .....................kcjjjjaak
+    .....................kccccccck
+    ......................kkkkkkk`,
+  ],
+  run5: [
+    -15,
+    -33,
+    2,
+    0,
+    `
+    ...............krroo
+    .........kkkkk.krroo
+    .........kmytykkrrook
+    ..........kttyyykroorkk
+    .........kykddttymymmmkk
+    ........ktkttymmkddtgwtkk
+    .........kkttymymkkgidykk
+    .........kkttymtymmkgtkdk.kkk
+    ..........kkkdtttyymkkkikkjggk
+    ........kkktdkddtttymmkkkyjjaak
+    .......kidkddjkkdtttyymyytccjk
+    .......kidkdjakckddtdttytttdk
+    .......kidkjajccgkkddttttddk
+    ....kkkkkkktdjccggakdtttdkk
+    ...kggaaagaktdgknnnkkkdkk
+    ...kajjjjjjktdgkpppkgtk
+    ..kkjjcggccktdgknnpkdtyk
+    kktkcakwwkjkgknnnnkkdtk
+    dtikjccggcjkkkkpqkkkkdk
+    gdikjjjccjckknnppqqk.kk
+    kgddkccccckddknnpppqk
+    .kgggkkkkkkggiknnpppqk
+    ..kkkkggkkckkinknnnppqk
+    ......kkeenppnnpknnnppqk
+    .......kiininnpppkknppqk
+    ........kkiinnppk.knppqk
+    ..........kinnpk..knppqk
+    ...........kkik..kjjjagk
+    .............k...kccjjk
+    .................kcjjjakk
+    .................kcjjjjaak
+    .................kccccccck
+    ..................kkkkkkk`,
+  ],
+  run6: [
+    -14,
+    -32,
+    2,
+    1,
+    `
+    ..............krroo
+    ........kkkkk.krroo
+    ........kmytykkrrook
+    .........kttyyykroorkk
+    ........kykddttymymmmkk
+    .......ktkttymktddtgwtkk
+    ........kkttymmktggidykk
+    ........kkttymymkktgtkdk
+    .........kkkdttymkdgtkik
+    .........ktdkdttymkgtkk
+    .........kddkdttymkgtk
+    .........kdjakdttymkkkkkk
+    ........kkjajckddttyyyjggk
+    ...kkkkkkktdjcckdtttttjjaak
+    ..kggaaagaktdgkkdtttttccjk
+    ..kajjjjjjktdgkpkkddddddk
+    ..kjjcggccktdgknnpkkkkkk
+    ..kcakwwkjkgknnnnkkdtk
+    kkkjccggcjkkkppqkpkkdk
+    dtkjjjccjcknnppqknppkk
+    gddkccccckdknnppqkppk
+    kggdkkkkkdggknnppqkpk
+    .kkgggggkgkkknnppqkppk
+    ...kkkkk.keeeknnppqkpk
+    ..........kkiiknnppqk
+    ............kkknnppqk
+    .............kjjjagqqk
+    .............kccjjpqk
+    .............kcjjjakk
+    .............kcjjjjaak
+    .............kccccccck
+    ..............kkkkkkk`,
+  ],
+  run7: [
+    -15,
+    -33,
+    2,
+    0,
+    `
+    ...............krroo
+    .........kkkkk.krroo
+    .........kmytykkrrook
+    ..........kttyyykroorkk
+    .........kykddttymymmmk
+    ........ktkttymktddtgwtkk
+    .........kkttymmktggidyktk
+    .........kkttymmkaktgtktk
+    ..........kdttymkkidgtkk
+    ..........kdttymkiqdgtk
+    ..........kdttymkipdgtkk
+    .........kkdttymkipdgtkjk
+    .........tkdtttykkwgcckjjk
+    ....kkkkkkkdttttyykkctkck
+    ...kggaaagakkdtttjggkdkk
+    ...kajjjjjjktkddtjjaakk
+    ..kkjjcggccktdkkdccjktyk
+    kktkcakwwkjkgknnkkdkdtk
+    dtikjccggcjkkkpqknkkkdkk
+    gdikjjjccjcknnppqknnikkpk
+    kgddkccccckknnppqkiiinnpk
+    .kgggkkkkkkknnppqkkiinnpk
+    ..kkkkggkk.kknnppqkjjpik
+    ......kk....knnppqkepkk
+    ............knnppqkjjkk
+    .............knppqqkcjjk
+    ............kknppqqkeeek
+    ...........kjjjagqkkkkk
+    ...........kccjjqk
+    ...........kcjjjakk
+    ...........kcjjjjaak
+    ...........kccccccck
+    ............kkkkkkk`,
+  ],
+  jump: [
+    -17,
+    -38,
+    1,
+    -1,
+    `
+    ................................kkk
+    ...............................kjjjk
+    ..............................kiccjjk
+    .............................kidccck
+    ................krroo........kiddtk
+    ..........kkkkk.krroo.......kiddtk
+    ..........kmytykkrrook.....kiddtk
+    ...........kttyyykroorkk..kkidttk
+    ..........kkkddttymymmmkkktiidtk
+    ........kkmmttymktddtgwtktddidtk
+    ......kkmmyyttymkttggidykdddiik
+    .....kdttyttttymkdjaktgtkdiikk
+    .....kdttttttddkdjakidgtkikk
+    ...kkydtttdddkkdjakiqdgtkk
+    ..kjggttddkkkddjakiipdgtk
+    ..kjjaadkkttkdjakciipdgtk
+    ..kccjdkkkikjajccgwwgcck
+    ...kdkkkkkkkkdjccggaactk
+    ..kkkkggaaagakdgknnnkgdk
+    kktttkajjjjjjkdgkpppkgtk
+    ttiiikjjcggcckdgknnpkdtyk
+    ddiiikcakwwkjkgknnnnkkdtkk
+    ggdiikjccggcjkkkpqknnkkdkpk
+    kkgddkjjjccjcknppqkinnnkknpk
+    ..kgggkcccccknppqk.kiininnpk
+    ...kkkkkkkkknnppqk..kkiinnpk
+    .....kkkkkkknnppqk....kinnpk
+    ....kcjccckknnppqk....kinnpk
+    ....kcjjjagnnppqk....kinnpk
+    ....kcjajjcnppqqk....kccjjjk
+    .....kccjjcnppqqk....kcccek
+    ......kcccpnppqk.....keccjjkk
+    .......kkknnnnk......keccccjjk
+    ..........kkkk.......kfeeeeeek
+    ......................kkkkkkk`,
+  ],
+}
+const pixelsPerTick = 3
+const speed = pixelsPerTick * fps
+function hero(x, floor, state = () => ({})) {
+  rangerHead()
+  const pose = (t) => {
+    const { lift = 0, running = false, distance = 0 } = state(t)
+    if (lift > 0) return 'jump'
+    if (!running) return t % 2 < 1 ? 'idle' : 'rest'
+    return 'run' + (Math.round(distance / pixelsPerTick) % 8)
   }
+  const used = new Set(Array.from({ length: frames }, (_, f) => pose(f / fps)))
+  group(x, floor)
+  shift(
+    (t) => {
+      const { x = 0, lift = 0, platform = 0 } = state(t)
+      return [x, -lift - platform]
+    },
+    () => {
+      track(
+        (t) => 'transform:scaleX(' + (state(t).facing || 1) + ')',
+        () => {
+          for (const key of used) {
+            const [dx, dy, lean, bob, art] = ranger[key]
+            show(
+              (t) => pose(t) === key,
+              () => {
+                sprite(dx, dy, art, dyes)
+                use('ranger-head', lean, bob)
+              },
+            )
+          }
+        },
+      )
+    },
+  )
+  end()
+}
+// At camp he sits on a log with his hands resting on his knees.
+function seatedRanger(x, y) {
+  rangerHead()
+  group(x, y)
+  sprite(
+    -16,
+    -10,
+    `
+    ...kkkkkkkkkkkkkkkk
+    .kkggggggggggggggggkk
+    kgajjjjjaaaajjjjjjjagk
+    kjccjjcjjccjjjccjccjak
+    kcckjcccjjccjjckjjccjk
+    kjckcckjccckcckckjccck
+    kjccjckcjcckcjkckcjcjk
+    kcckkjcckkkccjkcckkcck
+    kkkkkkkkkkkkkkkkkkkkkk
+    ..kkkkkkkkkkkkkkkkkk`,
+    dyes,
+  )
+  sprite(
+    -12,
+    -27,
+    `
+    ..........krroo
+    ....kkkkk.krroo
+    ....kmytykkrrook
+    .....kttyyykroorkk
+    ....kykddttymymmmk
+    ...ktkttymktddtgwtkk
+    ....kkttymmktggidyktk
+    .....kttymmkjaktgtkdtkk
+    .....kdttymkjakidgtkddtk
+    .....kddttymkkiqdgtkdddtkk
+    .....kdttttmmkkkkkkkiddjjjk
+    .kkkkkddtttttyyjjggkkkjccck
+    kggagakdddddttyjjjaakqkkkkk
+    kajjjjjkkkkkddtccjjkpppqkkpk
+    kjjcggcckkdgkkkkkkpppppqknpk
+    kcakwwkjkktgkppppppnnppqkinpk
+    kjccggcjkkiiknnnnnnknppqkinpk
+    kjjjccjckkkkkkkkkkkknppqkknpk
+    .kccccck............knppqkccjjjk
+    ..kkkkk.............kjjjagkccck
+    ....................kccjjkecjjkk
+    ....................kcjjjakeccjjk
+    ....................kcjjjaakeeeek
+    ....................kcjjjjaakkkk
+    ....................kcjjjjaaak
+    ....................kcccccccck
+    .....................kkkkkkkk`,
+    dyes,
+  )
+  shift(
+    (t) => [0, 6 + Number(t % 4 >= 2)],
+    () => use('ranger-head'),
+  )
+  end()
 }
 
-function identity(w) {
-  for (let j = 0; j < 5; j++)
-    box(0, j * 25, w, 25, ['#090f27', '#0a122c', '#0e1533', '#101939', '#142143'][j])
-  for (let i = 0; i < 74; i++) {
-    const x = rand(w),
-      yy = rand(120)
-    motion(i % 3 ? 'light' : 'spark')
-    box(x, yy, 1, 1, i % 5 ? blue : mauve)
+const fur = { k: ink, o: orange, r: '#c05438', g: gold, w: cream }
+function cat(x, y, stride) {
+  group(x, y)
+  if (!stride) {
+    shift(
+      (t) => [0, Math.round(Math.sin(Math.PI * t))],
+      () =>
+        sprite(
+          -14,
+          -6,
+          `
+      .kkk
+      kgook.....kk
+      krokokkkkkoo
+      .kroooooooor
+      ..kkrrrrrrrk
+      ....kkkkkkk`,
+          fur,
+        ),
+    )
+    sprite(
+      -7,
+      -11,
+      `
+      ....kkkkkkk
+      ..kkoogggook
+      .krooogwwwok
+      .kroorgwwwok
+      kroogogwwwok
+      kroorogwwwok
+      kroogogwwook
+      kroorogwwook
+      krogookwwkok
+      .kwwwkwwwkwk
+      ..kkkkkkkkkk`,
+      fur,
+    )
+  } else {
+    shift(
+      (t) => [0, Math.floor(6 * t) % 2],
+      () =>
+        sprite(
+          -16,
+          -12,
+          `
+      .kkk
+      kgook
+      krook..kk
+      .krookkoook
+      ..krooogook
+      ...kkrrrkk
+      .....kkk`,
+          fur,
+        ),
+    )
+    sprite(
+      -8,
+      -10,
+      `
+      ..kkkkkkkkkkk
+      .kggorggrooook
+      kogoorooroogok
+      kooooooooogwwk
+      krooooogwwwwwk
+      .krggwwwwwrrk
+      ..kkkkkkkkkk`,
+      fur,
+    )
+    define('paw', () =>
+      sprite(
+        -2,
+        0,
+        `
+      kook
+      kook
+      krrkk
+      kwwwk
+      .kkk`,
+        fur,
+      ),
+    )
+    for (const dx of [-5, 4])
+      for (const phase of [0, 2])
+        shift(
+          (t) => {
+            const tick = (Math.round(t * fps) + phase) % 4
+            return [dx + [2, -1, -3, 0][tick], tick < 2 ? -5 : -7]
+          },
+          () => use('paw'),
+        )
+  }
+  group(2, stride ? -16 : -20)
+  sprite(
+    -6,
+    0,
+    `
+    .kk.......kk
+    .kgk.....kgk
+    .kogkkkkkgok
+    kggoororogggk
+    koooororooook
+    kooooooooowok
+    kooooowwwwwwk
+    krowwwwwkwwwk
+    .kroowwwwwwk
+    ..kroogggok
+    ...kkkkkkk`,
+    fur,
+  )
+  box(-2, 6, 2, 1, ink)
+  box(4, 6, 2, 1, ink)
+  show(
+    (t) => t % 4 < 3.6,
+    () => {
+      box(-2, 5, 2, 2, ink)
+      box(4, 5, 2, 2, ink)
+    },
+  )
+  end()
+  end()
+}
+function heart(x, y) {
+  sprite(
+    x,
+    y,
+    `
+  .kkk..kkk
+  kpppkkpppk
+  kpwppppprk
+  kppppppprk
+  .kppppprk
+  ..kppprk
+  ...kprk
+  ....kk`,
+    { k: ink, p: '#ff686c', w: cream, r: red },
+  )
+}
+
+// The distant ridge stays behind two repeating belts of trees.
+function landscape(w, floor, scope, dusk = false, scroll = false) {
+  const ridge = floor - 22
+  box(0, 0, w, floor, ink)
+  polarSky(w, ridge, dusk)
+  for (let x = -4; x < w + 20; x += 29 + rand(12)) {
+    const h = 18 + rand(13)
+    summit(x, ridge - h, h, '#556b9f', '#43538b', '#afb6df')
+  }
+  for (let x = 12; x < w + 20; x += 61 + rand(24)) {
+    const h = 23 + rand(16)
+    summit(x, ridge - h, h + 6, '#425790', '#273a6d', '#a5d9fa')
+  }
+  box(0, ridge, w, 26, '#18254a')
+  if (scope) observatory(scope, ridge - (scroll ? 28 : 10))
+  for (const i of [0, 1]) {
+    const id = 'forest' + i,
+      period = i ? 96 : 64
+    define(id, () => {
+      for (let j = 0; j < 4; j++)
+        define(id + j, () => pine(0, 0, 10 + j * 5, i ? '#0b1936' : '#1d3160', i ? '#234566' : '#395680'))
+      for (let x = 0; x < period; x += 4 + rand(5)) use(id + rand(4), x, rand(5))
+    })
+    const row = () => {
+      for (let x = -period; x <= w + period; x += period) use(id, x, ridge + 7 + i * 9)
+    }
+    if (scroll) shift((t) => [-Math.floor((t * period) / 8), 0], row)
+    else row()
+  }
+  if (dusk) box(0, 0, w, floor, '#a1305522')
+  for (const x of [1, w - 2]) {
+    pine(x, floor, 56 + rand(10), '#08142c', '#1d3657')
+    pine(x + (x < 5 ? 11 : -11), floor, 33 + rand(10), '#0b1933', '#29466d')
+  }
+}
+function terrain() {
+  define('tile', () => {
+    box(0, 0, 24, 24, ink)
+    for (let j = 0; j < 3; j++) {
+      const y = 5 + j * 7
+      for (const [x, width] of j % 2
+        ? [
+            [0, 6],
+            [7, 11],
+            [19, 5],
+          ]
+        : [
+            [0, 11],
+            [12, 11],
+          ]) {
+        box(x, y, width, 6, j === 0 ? blue : dark)
+        box(x + 1, y, width - 2, 1, j === 0 ? mauve : blue)
+        box(x + 1, y + 1, 1, 3, blue)
+        box(x + width - 4, y + 4, 3, 1, deep)
+      }
+    }
+    sprite(
+      0,
+      0,
+      `
+    wwwwwwwwwwwwwwwwwwwwwwww
+    mmmwmmmmmmwmmmmmmmwmwmmm
+    mttmmmtmmmtmmttmtmmmmmtt
+    tttdtttttdtttttttdtttmtt
+    dtdkdtmtdkddtdttdkddtttd
+    kdk.kdtdk..kdkddk..kdtdk
+    .k...ktk....k.kk....ktk.
+    .....kdk............kdk.
+    ......k..............k..`,
+      { k: ink, d: teal, t: sea, m: mint, w: '#cbffcd' },
+    )
+  })
+  define('grass', () =>
+    sprite(
+      0,
+      -10,
+      `
+    .........g
+    ....p...gog
+    ...pwp...g..m
+    m...p....t.mt
+    tm..t..m.tmt...m
+    ttm.t..tmtt..mmt
+    .dtttm.ttttmttd
+    ..dtttmttttttd
+    .ttddddttdddddtt
+    dddddddddddddddd`,
+      { t: sea, d: teal, m: mint, p: pink, w: white, g: gold, o: orange },
+    ),
+  )
+  define('crystal', () =>
+    sprite(
+      0,
+      -15,
+      `
+    ......k
+    .....kwk
+    .....kwmk
+    ....kwmmk
+    ....kwmmk..k
+    .k..kwmtk.kmk
+    kmk.kmmtkkwmk
+    kwmkkmmtkwmtk
+    kwmtkmmtkmttk
+    .kmtktdtkmtdk
+    .kmtttdtttdk
+    ..ktttdddtdk
+    ..kdddddddk
+    .kkkkkkkkkkk
+    kkkkkkkkkkkkk`,
+      { k: ink, w: white, m: mint, t: sea, d: teal },
+    ),
+  )
+}
+function ground(x, y, w) {
+  svg += '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="24" overflow="hidden">'
+  for (let j = 0; j < w; j += 24) use('tile', j)
+  svg += '</svg>'
+}
+function windowBox(x, y, w, h, color = gold) {
+  panel(x, y + 2, w, h, ink)
+  panel(x, y, w, h, color)
+  panel(x + 2, y + 2, w - 4, h - 4, deep)
+  box(x + 5, y + 3, w - 10, 1, blue)
+  for (const u of [x + 2, x + w - 4]) box(u, y + 2, 2, 2, cream)
+}
+function arrow(x, y, c = gold) {
+  sprite(
+    x,
+    y,
+    `
+    g
+    ggg
+    ggggg
+    gggggg
+    ggggg
+    ggg
+    g`,
+    { g: c },
+  )
+}
+function hud(w, title) {
+  windowBox(5, 5, w - 10, 19, sea)
+  for (let i = 0; i < 3; i++) heart(12 + 11 * i, 11)
+  label(title, w / 2, 11, cream, 1, true)
+  for (let i = 0; i < 3; i++) arrow(w - 20 - i * 9, 11, [mint, sea, teal][i])
+}
+function gem(x, y) {
+  group(x, y)
+  sprite(
+    -5,
+    -6,
+    `
+    ...kkkk
+    ..kwwggk
+    .kwggggak
+    .kwgaaogk
+    kwgaawgagk
+    kwgaagkagk
+    kwgaagkagk
+    kggaagkagk
+    .kggaaggk
+    .kaggggok
+    ..kaaook
+    ...kkkk`,
+    { k: ink, w: white, g: gold, a: orange, o: red },
+  )
+  motion('spark')
+  star(3, -4, white)
+  end()
+  end()
+}
+
+// Raised, two-tone cartridge lettering with a dark extrusion.
+function logo(text, x, y) {
+  const id = 'logo' + y
+  define(id, () => label(text, 0, 0, 'currentColor', 3, true, 1))
+  group(x, y)
+  for (const [c, offsets] of [
+    [
+      ink,
+      [
+        [-2, 0],
+        [2, 0],
+        [0, -2],
+        [-2, 4],
+        [2, 4],
+        [0, 6],
+        [-1, -1],
+        [1, -1],
+        [-1, 5],
+        [1, 5],
+      ],
+    ],
+    [
+      '#883245',
+      [
+        [0, 4],
+        [0, 3],
+      ],
+    ],
+    [orange, [[0, 2]]],
+    [gold, [[0, 0]]],
+  ]) {
+    group(0, 0, 'color="' + c + '"')
+    for (const [dx, dy] of offsets) use(id, dx, dy)
     end()
   }
-  group(Math.floor((w - 164) / 2), 0)
-  sprite(
-    15,
-    12,
-    `
-  ..m...m...m..
-  .m....m....m.
-  m....m......m
-  .m...m.....m.
-  ..m.m.....m..
-  ....m........`,
-    { m: mint },
-    1.25,
-  )
-  label('SINCE 2019', 40, 13, '#b1c9fc', 1.12)
-  for (const [str, yy] of [
-    ['Mustafa', 29],
-    ['El-Gaml', 56],
-  ]) {
-    label(str, 17, yy + 3, '#495ea0', 3, false, 0.6)
-    label(str, 15, yy, cream, 3, false, 0.6)
-  }
-  label('Senior Software', 16, 88, mint, 1.55, false, 0.1)
-  label('Engineer', 16, 104, mint, 1.55, false, 0.1)
-  end()
-  star(w - 16, 14, gold)
-  motion('spark')
-  star(w - 9, 25, pink)
-  end()
-}
-function hero(small) {
-  start()
-  const w = small ? 230 : 400,
-    h = small ? 270 : 150
-  box(0, 0, w, h, deep)
-  identity(small ? w : 164)
-  if (!small) {
-    box(0, 124, 170, 26, ink)
-    box(0, 124, 170, 2, blue)
-    for (let i = 0; i < 4; i++) box(0, 129 + i * 6, 170, 2, deep)
-    box(165, 0, 5, 124, ink)
-    box(163, 0, 2, 124, blue)
-  }
-  // Keep the outdoor layers inside the window.
-  svg +=
-    '<svg x="' +
-    (small ? 0 : 170) +
-    '" y="' +
-    (small ? 120 : 0) +
-    '" width="230" height="150" overflow="hidden">'
-  mountainWindow()
-  desk()
+  svg += '<svg x="-160" width="320" height="9" overflow="hidden" color="' + cream + '">'
+  use(id, 160)
   svg += '</svg>'
-  if (!small) {
-    box(0, 124, 170, 2, '#e88a55')
-    box(0, 126, 170, 5, '#8a3e42')
-    box(0, 131, 170, 2, '#553047')
-    for (let i = 0; i < 3; i++) {
-      const x = 116 + i * 2
-      box(x, 119 - 4 * i, 30, 5, ink)
-      box(x + 1, 120 - 4 * i, 28, 3, [mauve, sea, red][i])
-      box(x + 3, 120 - 4 * i, 22, 2, '#fcc685')
+  end()
+}
+function arc(t, a, b, height) {
+  const f = clamp((t - a) / (b - a))
+  return Math.round(4 * height * f * (1 - f))
+}
+function opening(w, h, small) {
+  const floor = h - 20,
+    x = small ? 52 : 92,
+    cx = w / 2
+  landscape(w, floor, w - (small ? 24 : 44), false, true)
+  terrain()
+  // A 144-pixel course, repeated twice per loop. The cat trails by ten ticks.
+  const offset = (t) => (Math.round(t * fps) % (4 * fps)) * pixelsPerTick
+  define('course', () => {
+    box(56, 0, 32, 20, ink)
+    box(56, 10, 32, 10, teal)
+    box(56, 11, 32, 1, sea)
+    for (let i = 0; i < 9; i++) {
+      motion(i % 2 ? 'spark' : 'light')
+      box(56 + rand(25), 10 + rand(9), 2 + rand(6), 1, i % 2 ? mint : sea)
+      end()
     }
-    plant(146, 106)
+    ground(0, 0, 56)
+    ground(88, 0, 56)
+    use('grass', 8)
+    use('crystal', 119)
+    use('grass', 134)
+  })
+  define('coin', () => gem(0, 0))
+  for (let i = -1; i <= Math.ceil(w / 144); i++) {
+    group(x + 144 * i, floor)
+    shift(
+      (t) => [-offset(t), 0],
+      () => {
+        use('course')
+        for (const [j, dy] of [19, 32, 40, 35, 24].entries()) {
+          const u = 48 + 12 * j
+          // Catch the middle coins with the raised arm and the last one with the boot.
+          const reach = [9, 15, 15, 12, 12][j]
+          show(
+            (t) => i * 144 + u - offset(t) > reach,
+            () => use('coin', u, -dy),
+          )
+          show(
+            (t) => {
+              const dx = i * 144 + u - offset(t)
+              return dx <= reach && dx > reach - 3 * pixelsPerTick
+            },
+            () => star(u, -dy, cream),
+          )
+        }
+      },
+    )
+    end()
   }
-  save(small ? 'studio-mobile' : 'studio', w, h, 'Mustafa El-Gaml • Senior Software Engineer • Since 2019')
+  // Take off and land on planted strides, a boot length from either bank.
+  const leap = (t) => arc(t % 4, 14 / fps, 34 / fps, 20)
+  shift(
+    (t) => [x - 30, floor - leap(t + 4 - 10 / fps)],
+    () => cat(0, 0, true),
+  )
+  hero(x, floor, (t) => ({ running: true, distance: t * speed, lift: leap(t) }))
+  if (small) {
+    logo('MUSTAFA', cx, 10)
+    logo('EL-GAML', cx, 39)
+  } else logo('MUSTAFA EL-GAML', cx, 14)
+  const y = small ? 71 : 48
+  windowBox(cx - 77, y, 154, 19, mint)
+  label('Senior Software Engineer', cx, y + 6, white, 1, true)
+  show(
+    (t) => t % 2 < 1.5,
+    () => {
+      windowBox(cx - 46, y + 24, 92, 17)
+      arrow(cx - 38, y + 29)
+      label('PRESS START', cx + 4, y + 29, gold, 1, true)
+    },
+  )
 }
-hero(false)
-hero(true)
-function shelf(x, y, w) {
-  box(x, y, w, 9, ink)
-  box(x, y, w, 2, '#ffbe71')
-  box(x, y + 2, w, 4, '#a75649')
-  for (let i = 0; i < w / 12; i++) box(x + rand(w - 8), y + 2 + rand(3), 8, 1, '#803a43')
+makeStrip('studio', 8, 5 / fps, 'Mustafa El-Gaml • Senior Software Engineer', [170, 208], opening)
+
+// Close the level behind a pair of shutters while the actors reset.
+function restart(w, h) {
+  const seconds = frames / fps
+  // Start with the shutters open, including on the first paint.
+  css += 'g[class^="frame"]{animation-delay:-.5s}\n'
+  for (const side of [-1, 1]) {
+    shift(
+      (t) => [side * move(Math.min(t, seconds - t), 0, 0.42, 0, w / 2 + 5), 0],
+      () => {
+        box(side < 0 ? -5 : w / 2, 0, w / 2 + 5, h, ink)
+        box(w / 2 + (side < 0 ? -2 : 0), 0, 2, h, teal)
+        box(w / 2 + (side < 0 ? -1 : 0), 0, 1, h, mint)
+      },
+    )
+  }
 }
+function burst(x, y, start, color = gold) {
+  between(start, start + 0.58, () => {
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4
+      shift(
+        (t) => {
+          const r = move(t, start, start + 0.5, 6, 18)
+          return [x + Math.cos(angle) * r, y + Math.sin(angle) * r]
+        },
+        () => star(0, 0, i % 2 ? cream : color),
+      )
+    }
+  })
+}
+function block(x, y, w, h, c) {
+  panel(x, y, w, h, ink)
+  panel(x + 1, y + 1, w - 2, h - 3, c)
+  box(x + 4, y + 2, w - 8, 1, white)
+  box(x + 3, y + h - 5, w - 6, 3, ink, ' opacity=".25"')
+  for (const u of [x + 3, x + w - 5]) {
+    box(u, y + 4, 2, 2, ink)
+    box(u, y + h - 7, 2, 2, ink)
+  }
+}
+function plan(w, h, small) {
+  const floor = h - 19,
+    cx = w / 2,
+    spacing = small ? 54 : 90
+  landscape(w, floor, null, true)
+  terrain()
+  ground(0, floor, w)
+  use('grass', w - 17, floor)
+  if (!small) for (const x of [6, w - 49]) use('crystal', x, floor)
+  const hit = 1.25,
+    bottom = floor - 61,
+    top = bottom - 24
+  hud(w, 'LEVEL 1')
+  burst(cx, bottom + 2, hit)
+  shift(
+    (t) => [cx, move(t, hit, 2, top, 32) - arc(t, hit, 2, 4)],
+    () => {
+      block(-47, 0, 94, 24, gold)
+      label('New feature', 0, 8, ink, 1, true)
+    },
+  )
+  const targets = [-spacing, 0, spacing],
+    hits = [5, 8.5, 12]
+  for (const [i, dx] of targets.entries()) {
+    const a = hits[i],
+      c = [gold, pink, mint][i]
+    burst(cx + dx, bottom + 5, a, c)
+    between(1.5, 2.25, () => {
+      shift(
+        (t) => [cx + move(t, 1.5, 2.25, 0, dx), move(t, 1.5, 2.25, top + 6, top + 12)],
+        () => disc(0, 0, 4, c),
+      )
+    })
+    between(2.25, 16, () => {
+      shift(
+        (t) => [cx + dx, top - arc(t, a, a + 0.42, 4)],
+        () => {
+          block(-26, 0, 52, 24, c)
+          label('Task ' + (i + 1), 0, 8, ink, 1, true)
+          show(
+            (t) => t >= a,
+            () => {
+              windowBox(-26, -17, 52, 16, mint)
+              checkMark(-21, -13)
+              label('Ready', -9, -13, mint)
+            },
+          )
+        },
+      )
+    })
+  }
+  // The jumping sprite is 44 pixels tall. Its crown meets the block at the apex.
+  const jump = (t, a) => arc(t, a - 5 / fps, a + 5 / fps, floor - bottom - 44)
+  // On narrow screens, aim just inside each outside block to leave room for the cat.
+  const step = small ? spacing - pixelsPerTick : spacing
+  const run = step / speed
+  hero(cx, floor, (t) => {
+    let x = 0,
+      distance = 0,
+      running = false,
+      facing = 1,
+      lift = jump(t, hit)
+    for (const [i, a] of hits.entries()) {
+      const finish = a - 0.5,
+        start = finish - run,
+        travel = move(t, start, finish, 0, step)
+      x += i ? travel : -travel
+      distance += travel
+      if (t > start && t < finish) running = true
+      if (i === 0 && t >= start && t <= hits[1] - 0.5 - run) facing = -1
+      lift += jump(t, a)
+    }
+    return { x, distance, running, facing, lift }
+  })
+  cat(small ? 15 : cx - spacing - 32, floor)
+  restart(w, h)
+}
+makeStrip(
+  'breakdown',
+  16,
+  13.25,
+  'One new feature splits into three tasks. Mustafa checks that each is ready.',
+  [186, 186],
+  plan,
+)
+function assistantSprite(x, y, accent, working) {
+  group(x, y)
+  panel(-12, -6, 24, 6, blue)
+  for (let i = -8; i <= 8; i += 8) {
+    disc(i, -3, 2, ink)
+    box(i - 1, -4, 2, 2, '#78b1cf')
+  }
+  panel(-10, -18, 20, 13, accent)
+  panel(-7, -16, 14, 10, teal)
+  at(0, 0, () => label('AI', 0, -15, cream, 1, true), '-1 1')
+  panel(9, -16, 5, 10, ink)
+  box(10, -15, 3, 6, accent)
+  shift(
+    (t) => [0, working(t) ? Math.round(Math.cos(t * 16)) : 0],
+    () => {
+      box(-2, -22, 4, 4, ink)
+      box(-1, -41, 2, 9, ink)
+      disc(0, -41, 3, ink)
+      disc(0, -41, 2, pink)
+      show(
+        (t) => working(t) && t % 0.5 < 0.2,
+        () => disc(0, -41, 2, gold),
+      )
+      panel(-15, -33, 30, 10, accent)
+      panel(-13, -36, 26, 18, cream)
+      box(-10, -35, 19, 2, white)
+      panel(-12, -33, 22, 13, ink)
+      const blink = (t) => (t + 1) % 4 < 0.15
+      for (const dx of [-8, 0]) {
+        show(
+          (t) => !blink(t),
+          () => box(dx, -29, 3, 5, mint),
+        )
+        show(blink, () => box(dx, -26, 4, 1, mint))
+      }
+      box(10, -30, 2, 6, accent)
+    },
+  )
+  shift(
+    (t) => [working(t) ? -3 : 0, working(t) ? Math.round(2 * Math.cos(t * 23)) : 0],
+    () => {
+      box(-16, -15, 7, 4, ink)
+      panel(-15, -17, 6, 8, accent)
+      box(-20, -16, 6, 2, ink)
+      box(-20, -11, 6, 2, ink)
+      box(-21, -16, 2, 3, ink)
+      box(-21, -12, 2, 3, ink)
+    },
+  )
+  end()
+}
+
+function bug(x, y) {
+  group(x, y)
+  motion('float')
+  sprite(
+    -11,
+    -9,
+    `
+    ....kk..........kk
+    ....kpk........kpk
+    .....kpk.kkkk.kpk
+    ......kkkppppkkk
+    ..kk.kppppppppppk.kk
+    .kprkppprpppprpppkprk
+    .krrkppkkrpprkkppkrrk
+    ..kkkrrwwkkkkwwrrkkk
+    kk..krwwwwkkwwwwrk..kk
+    krkkkrrrkkkkkkrrrkkkrk
+    .krkkrrrrrrrrrrrrkkrk
+    ..kkkrrkkkrrkkkrrkkk
+    ...kkkrrrkkkkrrrkkk
+    ..krk.kkrrrrrrkk.krk
+    .krk..krkkkkkkrk..krk
+    .kk...kk......kk...kk`,
+    { k: ink, p: pink, r: red, w: cream },
+  )
+  end()
+  end()
+}
+function flag(x, y, clear) {
+  group(x, y)
+  box(-2, -58, 4, 58, ink)
+  box(-1, -58, 1, 57, cream)
+  disc(0, -58, 3, ink)
+  disc(0, -58, 2, gold)
+  shift(
+    (t) => [0, move(t, clear, clear + 0.5, 10, 0)],
+    () => {
+      panel(-20, -54, 20, 15, blue)
+      show(
+        (t) => t < clear,
+        () => label('?', -10, -50, cream, 1, true),
+      )
+      show(
+        (t) => t >= clear,
+        () => {
+          panel(-20, -54, 20, 15, mint)
+          checkMark(-15, -50, ink)
+        },
+      )
+    },
+  )
+  panel(-5, -4, 10, 4, mauve)
+  end()
+}
+function review(w, h, small) {
+  const floor = h - 29,
+    bot = small ? 17 : 46,
+    start = small ? 56 : 116,
+    button = small ? 137 : 251
+  const size = small ? 18 : 30,
+    gap = w / 2 - size,
+    right = gap + 3 * size
+  const patch = 8,
+    push = 13,
+    clear = 14.5
+  landscape(w, floor, null)
+  terrain()
+  box(0, floor, w, 29, '#143c63')
+  for (let j = 0; j < 38; j++) {
+    motion(j % 2 ? 'spark' : 'light')
+    box(gap - 4 + rand(3 * size), floor + rand(29), 2 + rand(10), 1, [sea, teal, mint][j % 3])
+    end()
+  }
+  for (const [x, len] of [
+    [0, gap],
+    [right, w - right],
+  ]) {
+    ground(x, floor, len)
+    box(x, floor + 24, len, 5, ink)
+  }
+  if (!small) {
+    use('grass', 5, floor)
+    use('crystal', w - 21, floor)
+    cat(82, floor)
+  }
+  hud(w, 'LEVEL 2')
+  const lines = [
+    [0, 'AI', 'I drafted code and tests.'],
+    [3, 'Mustafa', 'A case is missing!'],
+    [5, 'Mustafa', 'Add one more test.'],
+    [7, 'AI', 'Adding one more test.'],
+    [9, 'Mustafa', 'I will run the tests.'],
+    [push, 'Mustafa', 'Running tests...'],
+    [clear, 'Mustafa', 'All checks pass!'],
+  ]
+  windowBox(w / 2 - 84, 33, 168, 34)
+  lines.forEach(([time, name, text], i) =>
+    between(time, lines[i + 1]?.[0] ?? 18, () => {
+      label(name, w / 2, 40, name === 'AI' ? gold : mint, 1, true)
+      label(text, w / 2, 53, i === 6 ? mint : white, 1, true)
+    }),
+  )
+  flag(w - (small ? 5 : 42), floor, clear)
+  // The two draft tiles leave a hole until the additional test arrives.
+  for (const [i, time] of [1, 2, patch].entries()) {
+    const x = gap + size * i
+    between(time - 0.5, time, () =>
+      shift(
+        (t) => [
+          move(t, time - 0.5, time, bot, x + size / 2),
+          floor - move(t, time - 0.5, time, 49, 8) - arc(t, time - 0.5, time, 36),
+        ],
+        () => star(0, 0, gold),
+      ),
+    )
+    between(time, 18, () => {
+      shift(
+        (t) => [0, move(t, time, time + 0.25, 8, 0)],
+        () => {
+          panel(x, floor, size, 14, i === 0 ? gold : mint)
+          box(x + 2, floor + 1, size - 4, 1, white)
+          if (i) checkMark(x + size / 2 - 4, floor + 3, teal)
+          else
+            sprite(
+              x + size / 2 - 6,
+              floor + 4,
+              `
+        ..k.....k..k
+        .k.....k....k
+        k.....k......k
+        .k...k......k
+        ..k.k......k`,
+              { k: ink },
+            )
+        },
+      )
+    })
+  }
+  const enemy = right - size / 2
+  between(3, patch, () => {
+    bug(enemy, floor - 24)
+  })
+  between(3, 7, () => {
+    panel(start - 4, floor - 62, 11, 13, cream)
+    label('!', start + 1, floor - 59, red, 1, true, 1)
+  })
+  burst(enemy, floor - 24, patch)
+  const working = (t) => t < 2.25 || (t >= 7 && t < patch + 0.25)
+  at(bot, floor, () => assistantSprite(0, 0, orange, working), '-1 1')
+  // The player steps on the run switch. The flag only changes after the checks finish.
+  const land = push - 2 / fps
+  const switchHeight = (t) => move(t, land, push, 6, 0)
+  panel(button - 12, floor, 24, 5, blue)
+  shift(
+    (t) => [button, floor - switchHeight(t)],
+    () => {
+      panel(-9, 0, 18, 6, orange)
+      box(-6, 1, 12, 1, gold)
+    },
+  )
+  burst(button, floor - 54, clear, mint)
+  const run = (button - start) / speed
+  hero(start, floor, (t) => {
+    const distance = move(t, land - run, land, 0, button - start)
+    const takeoff = land - 10 / fps
+    return {
+      running: t > land - run && t < land,
+      distance,
+      x: distance,
+      lift: arc(t, takeoff, land, 14),
+      // Follow the top of the switch with planted boots for the last two ticks.
+      platform: move(t, takeoff, land, 0, switchHeight(t)),
+    }
+  })
+  between(push, clear, () => {
+    for (let i = 0; i < 9; i++) panel(w / 2 - 35 + 8 * i, 72, 7, 6, blue)
+    for (let i = 0; i < 9; i++) between(push + i / 6, clear, () => panel(w / 2 - 35 + 8 * i, 72, 7, 6, mint))
+  })
+  restart(w, h)
+}
+makeStrip(
+  'verify',
+  18,
+  15.5,
+  'AI drafts code and tests. Mustafa spots a missing case, requests one more test and runs the checks himself.',
+  [184, 196],
+  review,
+)
 // Pixel emblems for the tool cabinet
 const emblems = [
   ['TypeScript', '#3983cb', 'TS'],
@@ -966,7 +2037,7 @@ r..r.rrrrr....r...
 ..................`,
   ],
 ]
-// Keep all six languages on the shelf alongside frameworks and tools.
+
 emblems.push(
   ['JavaScript', '#f5d945', 'JS'],
   [
@@ -1046,564 +2117,205 @@ const order = [
   'Figma',
 ]
 emblems.sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
-function emblem([name, color, art], x, y, small) {
-  group(x, y)
-  if (small) svg += '<g transform="scale(.62)">'
 
-  box(-23, 0, 46, 38, ink)
-  box(-25, 3, 50, 32, ink)
-  box(-21, 2, 42, 34, color)
-  box(-23, 4, 46, 30, color)
-  box(-20, 2, 40, 1, white, ' opacity=".4"')
-  box(-20, 35, 40, 1, ink, ' opacity=".4"')
-  if (art === 'JS') label(art, 4, 13, ink, 2.5, true, 0.25)
-  else if (art === 'TS') label(art, 3, 13, white, 2.5, true, 0.25)
-  else if (art === 'php') label(art, 0, 10, deep, 2, true, 0.3)
+function emblem([name, color, art], x, y) {
+  group(x, y)
+  panel(-11, -9, 22, 18, color)
+  if (art.length <= 3) label(art, 0, -4, art === 'TS' ? white : ink, 1, true)
   else
-    sprite(
-      -18,
-      5,
-      art,
-      {
-        t: '#059f91',
-        w: cream,
-        r: '#ff5946',
-        o: '#ff9583',
-        g: '#26bb8c',
-        p: '#aa71ff',
-        b: '#2d3851',
-        c: '#56d6ff',
-        m: '#ff54ac',
-        y: '#ffe151',
-      },
-      2,
-    )
-  if (small) {
-    end()
-    label(name, 20, 9, cream)
-    end()
-    return
-  }
-  box(-32, 38, 64, 14, ink)
-  box(-31, 39, 62, 12, deep)
-  label(name, 0, 41, cream, 1, true)
+    sprite(-9, -7, art, {
+      t: '#059f91',
+      w: cream,
+      r: '#ff5946',
+      o: '#ff9583',
+      g: '#26bb8c',
+      p: '#aa71ff',
+      b: '#2d3851',
+      c: '#56d6ff',
+      m: '#ff54ac',
+      y: '#ffe151',
+    })
   end()
 }
-function lamp(x, y) {
+function cursor(w, h) {
+  for (const x of [0, w - 8])
+    for (const y of [0, h - 8]) {
+      box(x, y + (y ? 6 : 0), 8, 2, gold)
+      box(x + (x ? 6 : 0), y, 2, 8, gold)
+      box(x + (x ? 6 : 0), y + (y ? 6 : 0), 2, 2, white)
+    }
+}
+function inventory(w, h, small) {
+  const cols = small ? 2 : 4,
+    dx = small ? 86 : 64,
+    dy = small ? 28 : 44
+  const startX = small ? 5 : 84,
+    startY = small ? 94 : 31
+  const floor = small ? 78 : 114,
+    cx = small ? 58 : 48
+  landscape(w, floor, null)
+  box(0, floor, w, h - floor, ink)
+  terrain()
+  ground(0, floor, w)
+  hud(w, 'INVENTORY')
+  if (!small) {
+    windowBox(5, 32, 74, 18)
+    label('Mustafa', 42, 37, cream, 1, true)
+    use('crystal', 66, floor)
+  }
+  cat(cx - 29, floor)
+  hero(cx, floor)
+  if (!small) box(startX - 2, 28, w - startX + 2, h - 28, ink)
+  const itemX = small ? 135 : 42,
+    itemY = small ? 56 : 167
+  windowBox(itemX - 37, itemY - (small ? 25 : 29), 74, small ? 53 : 65)
+  for (let i = 0; i < emblems.length; i++) {
+    const entry = emblems[i],
+      name = entry[0]
+    define('item' + i, () => emblem(entry, 0, 0))
+    const x = startX + (i % cols) * dx,
+      y = startY + Math.floor(i / cols) * dy
+    group(x, y)
+    panel(0, 0, dx - 2, dy - 2, blue)
+    panel(1, 1, dx - 4, dy - 4, deep)
+    const active = (t) => Math.floor(t) === i
+    show(active, () => {
+      panel(0, 0, dx - 2, dy - 2, teal, gold)
+      cursor(dx - 2, dy - 2)
+    })
+    use('item' + i, small ? 14 : 31, small ? 13 : 15)
+    if (small) label(name, 27, 9, cream)
+    else label(name, 31, 29, cream, 1, true)
+    end()
+    show(active, () => {
+      at(itemX, itemY - (small ? 3 : 2), () => use('item' + i), 2)
+      label(name, itemX, itemY + (small ? 14 : 21), gold, 1, true)
+    })
+  }
+}
+makeStrip('cabinet', 16, 4.5, 'Inventory • ' + order.join(', '), [211, 321], inventory)
+
+function campfire(x, y) {
   group(x, y)
-  box(-1, 0, 2, 17, ink)
-  box(-4, 15, 8, 4, ink)
-  box(-6, 19, 12, 3, red)
   motion('light')
-  disc(0, 26, 16, gold + '24')
-  disc(0, 26, 12, gold + '36')
+  for (const r of [33, 25, 18, 12]) disc(0, -10, r, '#ff802117')
   end()
-  disc(0, 26, 6, gold)
-  disc(0, 25, 4, cream)
-  box(-9, 22, 18, 3, orange)
-  box(-11, 24, 22, 2, red)
-  end()
-}
-function cabinet(small) {
-  start(302)
-  const w = small ? 208 : 400,
-    gap = small ? 99 : 78,
-    h = small ? 268 : 254
-  box(0, 0, w, h, deep)
-  for (let i = 0; i < h; i += 10) box(0, i, w, 8, dark)
-  for (let i = 0; i < 250; i++) box(rand(w), rand(130), 2, 1, blue)
-  if (!small) {
-    box(319, 0, 81, h, '#1f1937')
-    box(320, 0, 3, h, '#874047')
-    box(323, 0, 1, h, orange)
-    lamp(355, 0)
-    // A tiny command-line display on the bottom shelf
-    box(329, 140, 61, 34, ink)
-    box(331, 142, 57, 30, blue)
-    box(333, 144, 53, 26, deep)
-    sprite(
-      338,
-      149,
-      `
-    x....
-    .x...
-    ..x..
-    ...x.
-    ..x..
-    .x...
-    x....`,
-      { x: mint },
-      2,
+  for (const dx of [-11, -5, 3, 9]) panel(dx - 2, -4, 7, 4, mauve)
+  for (const side of [1, -1])
+    at(
+      0,
+      0,
+      () => {
+        for (let j = 0; j < 4; j++) {
+          box(-10 + j * 4, -9 + j, 6, 5, ink)
+          box(-10 + j * 4, -8 + j, 6, 2, '#954332')
+        }
+        disc(7, -3, 3, ink)
+        disc(7, -3, 2, orange)
+        box(6, -4, 2, 2, red)
+      },
+      side + ' 1',
     )
-    motion('light')
-    box(350, 161, 10, 2, mint)
-    end()
-    box(337, 174, 45, 9, ink)
-    box(337, 175, 47, 2, mauve)
-    box(376, 178, 3, 2, orange)
-    plant(340, 203, 2)
-    cat(338, 41)
-    plant(370, 34, 1.4)
-    for (let i = 0; i < 8; i++) {
-      const x = 328 + i * 8,
-        h = rand(21) + 23,
-        c = [red, orange, teal, mauve, sea][rand(5)]
-      box(x, 122 - h, 8, h, ink)
-      box(x + 1, 123 - h, 7, h, c)
-      box(x + 2, 126 - h, 5, 2, gold)
-      box(x + 2, 116, 5, 2, gold)
-      box(x + 1, 123 - h, 1, h, cream + '55')
-    }
-  }
-  const columns = small ? 2 : 4
-  for (let row = 0; row < emblems.length / columns; row++) {
-    for (let i = 0; i < columns; i++) {
-      const x = gap * i + (small ? 25 : gap / 2 + 6),
-        y = small ? 5 + row * 33 : 9 + row * 61
-      emblem(emblems[row * columns + i], x, y, small)
-      motion((row + i) % 2 ? 'spark' : 'light')
-      star(x + (small ? -15 : i % 2 ? 24 : -24), y + 5, (i + row) % 2 ? mint : gold)
-      end()
-    }
-    shelf(0, small ? 29 + row * 33 : 61 + row * 61, w)
-  }
-  for (let x of [0, w - 4]) {
-    box(x, 0, 4, h, '#813947')
-    box(x, 0, 1, h, orange)
-  }
-  box(0, 0, w, 3, '#ad5849')
-  box(0, 0, w, 1, gold)
-  save(small ? 'cabinet-mobile' : 'cabinet', w, h, order.join(', '))
-}
-cabinet(false)
-cabinet(true)
-
-function evening(small) {
-  start(76)
-  const w = small ? 224 : 400
-  box(0, 0, w, 100, deep)
-  polarSky(w, 55)
-  highlands(w, 70)
-  observatory(Math.round(w * 0.61), 68)
-  for (let x of [5, 15, w - 9, w - 23]) pine(x, 93, 41 + rand(21), '#09152f', '#2e4772')
-  for (let i = 0; i < 40; i++) {
-    motion(i % 2 ? 'spark' : 'light')
-    box(rand(w), 72 + rand(14), 1, 1, gold)
-    end()
-  }
-  box(0, 86, w, 14, ink)
-  shelf(0, 86, w)
-  cat(32, 66)
-  plant(w - 26, 60, 1.3)
-  motion('float')
-  group(45, 34)
-  box(0, 0, 39, 23, ink)
-  box(-2, 2, 43, 19, ink)
-  box(1, 1, 37, 21, cream)
-  box(-1, 3, 41, 17, cream)
+  const flame = { r: red, o: orange, g: gold, w: white }
+  for (const side of [1, -1])
+    show(
+      (t) => Math.floor(t * 6) % 2 === (side + 1) / 2,
+      () =>
+        at(
+          0,
+          0,
+          () =>
+            sprite(
+              -9,
+              -26,
+              `
+    ...........o
+    ..........oo
+    .........ooo
+    .........ogor
+    ........oggor
+    .......oggor
+    ...o..roggor
+    ...oo.rogggor..o
+    ..rooroggggor.ro
+    ..roooggggggooor
+    ..roggggwgggggor
+    .roggggwwgggggor
+    .roggggwwggwgggor
+    .rogggwwwgwwwggor
+    .roggwwwwwwwwggor
+    .roggwwwwwwwwggor
+    ..roggwwwwwwggor
+    ...rooggggggoor
+    .....roooooor`,
+              flame,
+            ),
+          side + ' 1',
+        ),
+    )
   for (let i = 0; i < 6; i++) {
-    box(5, 23 + i, 9 - i, 1, ink)
-    box(6, 21 + i, 7 - i, 1, cream)
-  }
-  sprite(
-    12,
-    5,
-    `
-  ..rrr...rrr..
-  .rrrrr.rrrrr.
-  rrwrrrrrrrrrr
-  rwrrrrrrrrrrr
-  rrrrrrrrrrrrr
-  .rrrrrrrrrrr.
-  ..rrrrrrrrr..
-  ...rrrrrrr...
-  ....rrrrr....
-  .....rrr.....
-  ......r......`,
-    { r: '#f0524f', w: cream },
-    1.2,
-  )
-  end()
-  end()
-  save(small ? 'evening-mobile' : 'evening', w, 100, 'A cat sends a heart beneath the northern lights.')
-}
-evening(false)
-evening(true)
-
-function panel(x, y, w, h, c, edge = ink) {
-  box(x + 2, y, w - 4, h, edge)
-  box(x, y + 2, w, h - 4, edge)
-  box(x + 2, y + 1, w - 4, h - 2, c)
-  box(x + 1, y + 2, w - 2, h - 4, c)
-}
-function at(x, y, draw, scale = '1') {
-  group(x, y)
-  svg += '<g transform="scale(' + scale + ')">'
-  draw()
-  end()
-  end()
-}
-const fps = 12
-let frames, still, poster, counter
-function clamp(n) {
-  return Math.max(0, Math.min(1, n))
-}
-function move(t, a, b, x, y) {
-  return Math.round(x + (y - x) * clamp((t - a) / (b - a)))
-}
-function track(fn, draw) {
-  const name = 's' + counter++,
-    samples = []
-  let last
-  for (let f = 0; f < frames; f++) {
-    const v = fn(f / fps)
-    if (v === last) continue
-    samples.push(((f * 100) / frames).toFixed(4) + '%{' + v + '}')
-    last = v
-  }
-  if (samples.length > 1)
-    css +=
-      '@keyframes ' +
-      name +
-      '{' +
-      samples.join('') +
-      '}.' +
-      name +
-      '{animation:' +
-      name +
-      ' ' +
-      frames / fps +
-      's step-end infinite}\n'
-  poster += '.' + name + '{' + fn(still) + '}\n'
-  motion(name)
-  draw()
-  end()
-}
-function shift(fn, draw) {
-  track((t) => {
-    const [x, y] = fn(t)
-    return 'transform:translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'
-  }, draw)
-}
-function show(fn, draw) {
-  track((t) => 'opacity:' + (fn(t) ? 1 : 0), draw)
-}
-function between(a, b, draw) {
-  show((t) => t >= a && t < b, draw)
-}
-function shadow(x, y, size = 28) {
-  box(x - size / 2, y - 2, size, 3, '#68323988')
-  box(x - size / 2 + 3, y + 1, size - 6, 1, '#73393b66')
-}
-function assistantSprite(x, y, accent, working) {
-  group(x, y)
-  shadow(0, 0, 29)
-  panel(-12, -6, 24, 6, blue)
-  for (let i = -8; i <= 8; i += 8) {
-    disc(i, -3, 2, ink)
-    box(i - 1, -4, 2, 2, sky)
-  }
-  panel(-10, -18, 20, 13, accent)
-  panel(-7, -16, 14, 10, spruce)
-  at(0, 0, () => label('AI', 0, -15, cream, 1, true), '-1 1')
-  panel(9, -16, 5, 10, ink)
-  box(10, -15, 3, 6, accent)
-  shift(
-    (t) => [0, working(t) ? Math.round(Math.cos(t * 16)) : 0],
-    () => {
-      box(-2, -22, 4, 4, ink)
-      box(-1, -41, 2, 9, ink)
-      disc(0, -41, 3, ink)
-      disc(0, -41, 2, coral)
-      show(
-        (t) => working(t) && t % 0.4 < 0.2,
-        () => disc(0, -41, 2, gold),
-      )
-      panel(-15, -33, 30, 10, accent)
-      panel(-13, -36, 26, 18, cream)
-      box(-10, -35, 19, 2, white)
-      panel(-12, -33, 22, 13, ink)
-      const blink = (t) => (t + 1) % 2.9 < 0.15
-      for (const dx of [-8, 0]) {
+    const phase = (t) => (t + i / 3) % 2
+    shift(
+      (t) => [Math.sin(phase(t) * 4 + i) * 5 + i - 3, -18 - phase(t) * 14],
+      () => {
         show(
-          (t) => !blink(t),
-          () => box(dx, -29, 3, 5, mint),
+          (t) => phase(t) < 1.7,
+          () => box(0, 0, 1, 2, i % 2 ? orange : gold),
         )
-        show(blink, () => box(dx, -26, 4, 1, mint))
-      }
-      box(10, -30, 2, 6, accent)
-    },
-  )
-  shift(
-    (t) => [working(t) ? -3 : 0, working(t) ? Math.round(2 * Math.cos(t * 23)) : 0],
-    () => {
-      box(-16, -15, 7, 4, ink)
-      panel(-15, -17, 6, 8, accent)
-      box(-20, -16, 6, 2, ink)
-      box(-20, -11, 6, 2, ink)
-      box(-21, -16, 2, 3, ink)
-      box(-21, -12, 2, 3, ink)
-    },
-  )
-  end()
-}
-
-function checkMark(x, y, color = mint) {
-  sprite(
-    x,
-    y,
-    `
-  .......gg
-  ......ggg
-  .....ggg
-  gg..ggg
-  gggggg
-  .gggg
-  ..gg`,
-    { g: color },
-  )
-}
-
-const sky = '#78b1cf',
-  coral = '#ff7353',
-  spruce = '#204043'
-// Two views of the desk from the original opening scene.
-function makeStrip(name, seconds, freezeAt, title, draw) {
-  for (const small of [false, true]) {
-    start(26)
-    frames = seconds * fps
-    still = freezeAt
-    poster = ''
-    counter = 0
-    const width = small ? 230 : 400,
-      height = small ? 180 : 143
-    draw(width, height, small)
-    const frozen = poster + '.blink{opacity:0}'
-    css = frozen + css
-    save(name + (small ? '-mobile' : ''), width, height, title, frozen)
-  }
-}
-
-function room(width, height, small, night) {
-  const table = height - 24
-  box(0, 0, width, height, deep)
-  polarSky(width, table - 44)
-  highlands(width, table - 31)
-  if (night) box(0, 0, width, table, '#16165350')
-  for (let x of [8, width - 12]) pine(x, table - 14, 56, '#0b1731', '#284675')
-  for (const x of [6, width - 11]) {
-    box(x, 0, 5, table, ink)
-    box(x + 1, 0, 1, table, mauve)
-  }
-  for (let y = 0; y < 12; y += 5) {
-    box(0, y, width, 3, deep)
-    box(0, y + 3, width, 1, blue)
-  }
-  box(0, table - 15, width, 15, dark)
-  box(0, table - 15, width, 2, ink)
-  box(0, table - 13, width, 1, mauve)
-  box(0, table, width, 24, deep)
-  shelf(0, table, width)
-  for (let i = 0; i < 3; i++) box(0, table + 10 + i * 5, width, 2, ink)
-  if (!small) {
-    plant(width - 43, table - 40, 2)
-    box(width - 117, table - 3, 57, 3, ink)
-    for (let j = 0; j < 15; j++) box(width - 115 + j * 3, table - 4, 2, 1, cream)
-    coder(width - 94, table - 81)
-  } else {
-    at(width - 50, table - 48, () => coder(0, 0), 0.6)
-  }
-  return table
-}
-function screen(x, y, width, height, title) {
-  group(x, y)
-  panel(width / 2 - 7, height - 2, 14, 11, blue)
-  panel(width / 2 - 26, height + 7, 52, 3, ink)
-  box(width / 2 - 23, height + 7, 46, 1, mauve)
-  panel(0, 0, width, height, blue)
-  box(3, 2, width - 6, 1, mauve)
-  box(4, 4, width - 8, height - 9, ink)
-  box(4, 4, width - 8, 15, dark)
-  for (let i = 0; i < 3; i++) disc(10 + 6 * i, 11, 2, [pink, gold, mint][i])
-  label(title, width / 2, 8, cream, 1, true)
-  motion('spark')
-  box(width - 12, height - 3, 6, 1, mint)
-  end()
-  end()
-}
-function task(name, x, y, c) {
-  group(x, y)
-  panel(-25, 0, 50, 25, c)
-  box(-22, 2, 44, 1, cream)
-  label(name, 0, 6, ink, 1.05, true, 0.18)
-  box(-17, 17, 34, 1, ink, ' opacity=".5"')
-  box(-17, 20, 23, 1, ink, ' opacity=".5"')
-  end()
-}
-function pointer() {
-  sprite(
-    0,
-    0,
-    `
-  k
-  kwk
-  kwwk
-  kwwwk
-  kwwwwk
-  kwwwwwk
-  kwwwwwwk
-  kwwwkkkkk
-  kwkwk
-  kk.kwk
-  k..kwk
-  ....k`,
-    { k: ink, w: white },
-    1.2,
-  )
-}
-function planning(width, height, small) {
-  const table = room(width, height, small, false)
-  const W = small ? 210 : 212,
-    cx = small ? 115 : 175,
-    y = small ? 6 : 7
-  screen(cx - W / 2, y, W, 101, 'My plan')
-  group(cx, y)
-  panel(-42, 25, 84, 19, teal)
-  label('New feature', 0, 31, white, 1.12, true)
-  const steps = [
-    [-62, 'Task 1', gold],
-    [0, 'Task 2', pink],
-    [62, 'Task 3', mint],
-  ]
-  between(1.15, 8.85, () => {
-    box(-1, 44, 2, 10, mauve)
-    box(-63, 51, 126, 2, mauve)
-  })
-  for (const [i, [x, name, c]] of steps.entries()) {
-    const a = 1.35 + 0.87 * i
-    between(a, 8.85, () => {
-      box(x - 1, 52, 2, 10, c)
-      shift(
-        (t) => [x, move(t, a, a + 0.3, 51, 61)],
-        () => task(name, 0, 0, c),
-      )
-    })
-    between(4.65 + i * 0.95, 8.85, () => {
-      disc(x + 22, 57, 8, ink)
-      disc(x + 22, 57, 7, c)
-      checkMark(x + 18, 54, ink)
-    })
-  }
-  // The pointer opens the feature, then marks each task ready to pick up.
-  shift(
-    (t) => [
-      move(t, 0, 1, 74, 21) +
-        move(t, 3.7, 4.55, 0, -62) +
-        move(t, 5, 5.45, 0, 62) +
-        move(t, 6, 6.4, 0, 62) +
-        move(t, 7, 8, 0, 6),
-      move(t, 0, 1, 82, 37) + move(t, 3.7, 4.55, 0, 28) + move(t, 7, 8, 0, 15),
-    ],
-    pointer,
-  )
-  end()
-  if (!small) {
-    lamp(28, 0)
-    for (let i = 0; i < 3; i++) {
-      const x = 10 + i * 3,
-        top = table - 6 * (i + 1)
-      panel(x, top, 42, 6, [red, sea, mauve][i])
-      box(x + 2, top + 2, 36, 2, cream)
-    }
-    cat(24, table - 38)
-  } else {
-    cat(10, table - 20)
-    plant(143, table - 30, 1.5)
-  }
-}
-makeStrip(
-  'breakdown',
-  9,
-  7.4,
-  'I split a new feature into three smaller tasks and check that each is ready.',
-  planning,
-)
-function codeRow(x, y, len, c) {
-  box(x, y, len, 2, c)
-  box(x + len + 3, y, 12, 2, cream)
-}
-function review(width, height, small) {
-  const table = room(width, height, small, true)
-  const W = small ? 204 : 192,
-    cx = small ? 115 : 182,
-    y = small ? 5 : 8
-  screen(cx - W / 2, y, W, small ? 94 : 98, 'Task 1')
-  group(cx, y)
-  for (const [a, b, title, c] of [
-    [0, 3.5, 'AI draft', mint],
-    [3.5, 7, 'My review', cream],
-    [7, 10, 'AI revision', gold],
-    [10, 14, 'I verify', mint],
-  ]) {
-    between(a, b, () => label(title, 0, 25, c, 1.33, true, 0.1))
-  }
-  box(-79, 40, 158, 1, blue)
-  label('Code', -52, 46, cream, 1, true)
-  label('Tests', 26, 46, cream, 1, true)
-  box(0, 45, 1, 37, blue)
-  for (let i = 0; i < 6; i++) {
-    between(0.28 + i * 0.24, 14, () =>
-      codeRow(
-        -69 + [0, 6, 12, 6, 6, 0][i],
-        58 + 4 * i,
-        [18, 25, 12, 17, 26, 14][i],
-        [pink, gold, mint][i % 3],
-      ),
+      },
     )
   }
-  for (let i = 0; i < 3; i++) {
-    between([1.85, 2.5, 8.6][i], 14, () => {
-      checkMark(13, 57 + 9 * i, mint)
-      box(26, 60 + 9 * i, [36, 28, 41][i], 2, cream)
-    })
-  }
-  between(4.5, 8.6, () => {
-    label('!', 17, 75, pink, 1, true, 1)
-    label('Missing', 26, 75, pink)
-  })
-  between(3.5, 7, () => shift((t) => [move(t, 3.6, 4.7, -34, 67), move(t, 3.6, 4.7, 61, 78)], pointer))
-  between(10, 12.4, () => {
-    panel(-80, 45, 160, 40, dark)
-    label('Running tests', 0, 53, cream, 1.12, true)
-    box(-65, 68, 130, 6, ink)
-    for (let i = 0; i < 16; i++) between(10 + i * 0.13, 12.4, () => box(-63 + 8 * i, 69, 6, 4, mint))
-  })
-  between(12.4, 14, () => {
-    panel(-80, 45, 160, 40, teal)
-    at(-13, 48, () => checkMark(0, 0, mint), 2.5)
-    label('All checks pass', 0, 71, white, 1.12, true)
-  })
   end()
-  const working = (t) => t < 3.5 || (t > 7 && t < 10)
-  const botX = small ? 33 : 45
-  shift(
-    (t) => [
-      botX + move(t, 0.3, 1, -7, 0) + move(t, 3, 4, 0, -6) + move(t, 7, 7.6, 0, 6) + move(t, 12, 13, 0, -7),
-      table,
-    ],
-    () => {
-      at(0, 0, () => assistantSprite(0, 0, orange, working), small ? '-1 1' : '-1.5 1.5')
-    },
-  )
-  if (!small) {
-    lamp(25, 0)
-    cat(277, table - 20)
-  } else cat(139, table - 20)
+}
+function tent(x, y) {
+  group(x, y)
+  for (let j = 0; j < 31; j++) {
+    const side = Math.floor(j * 0.65)
+    box(-side - 1, j - 31, side * 2 + 27, 1, ink)
+    if (j < 2) continue
+    box(-side + 1, j - 31, side * 2 + 23, 1, red)
+    box(-side + 1, j - 31, side * 2, 1, orange)
+    box(-side + 1, j - 31, 2, 1, gold)
+    if (j > 8) box(1 - Math.floor(side / 2), j - 31, side, 1, deep)
+    if (j % 5 === 0) box(side + 2, j - 31, 22, 1, '#953940')
+  }
+  box(-21, -2, 68, 2, ink)
+  end()
+}
+function camp(w, h, small) {
+  const floor = h - 20,
+    cx = small ? 78 : 156
+  landscape(w, floor, w - (small ? 36 : 64))
+  terrain()
+  ground(0, floor, w)
+  if (!small) tent(w - 126, floor)
+  for (const x of small ? [2, w - 19] : [12, 60, 185, w - 30]) use('grass', x, floor)
+  if (!small) use('crystal', 40, floor)
+  for (let i = 0; i < 24; i++) {
+    motion(i % 2 ? 'spark' : 'light')
+    box(rand(w), floor - 8 - rand(32), 1, 1, gold)
+    end()
+  }
+  seatedRanger(cx - 36, floor)
+  campfire(cx, floor)
+  at(cx + 24, floor, () => cat(0, 0), '-1 1')
+  group(cx + 24, floor - 38)
+  motion('float')
+  at(-10, -6, () => heart(0, 0), 2)
+  end()
+  end()
+  windowBox(w / 2 - 57, 10, 114, 39)
+  label('SAVE POINT', w / 2, 17, mint, 1, true)
+  label('Continue?', w / 2 + 5, 33, cream, 1, true)
+  motion('spark')
+  arrow(w / 2 - 32, 33)
+  end()
 }
 makeStrip(
-  'verify',
-  14,
-  5.5,
-  'AI drafts the code and tests. I spot a missing case, ask for another test, then run the checks myself.',
-  review,
+  'evening',
+  8,
+  0.5,
+  'Save point • Mustafa, a campfire and a cat with a pixel heart under the aurora.',
+  [133, 157],
+  camp,
 )
